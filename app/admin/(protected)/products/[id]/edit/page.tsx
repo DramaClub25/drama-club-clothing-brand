@@ -15,6 +15,7 @@ type Product = {
   image: string | null;
   category: string;
   sizes: string[] | null;
+  colors: string[] | null;
   stock_quantity: number;
   is_active: boolean;
 };
@@ -32,6 +33,17 @@ const availableSizes = [
   "4XL",
   "5XL",
   "6XL",
+];
+
+const availableColors = [
+  { name: "Black", hex: "#171717" },
+  { name: "White", hex: "#FFFFFF" },
+  { name: "Forest Green", hex: "#31543B" },
+  { name: "Navy", hex: "#172B4D" },
+  { name: "Red", hex: "#B3262D" },
+  { name: "Pink", hex: "#E8A4B8" },
+  { name: "Gray", hex: "#808080" },
+  { name: "Royal Blue", hex: "#2455A4" },
 ];
 
 export default function EditProductPage() {
@@ -53,6 +65,7 @@ export default function EditProductPage() {
   const [imagePreview, setImagePreview] = useState("");
   const [category, setCategory] = useState("");
   const [sizes, setSizes] = useState<string[]>([]);
+  const [colors, setColors] = useState<string[]>([]);
   const [stockQuantity, setStockQuantity] = useState("0");
   const [isActive, setIsActive] = useState(true);
 
@@ -77,6 +90,7 @@ export default function EditProductPage() {
         setImagePreview(data.image || "");
         setCategory(data.category);
         setSizes(data.sizes || []);
+        setColors(data.colors || []);
         setStockQuantity(String(data.stock_quantity ?? 0));
         setIsActive(data.is_active);
       } catch (err) {
@@ -96,6 +110,14 @@ export default function EditProductPage() {
       currentSizes.includes(size)
         ? currentSizes.filter((item) => item !== size)
         : [...currentSizes, size]
+    );
+  };
+
+  const toggleColor = (color: string) => {
+    setColors((currentColors) =>
+      currentColors.includes(color)
+        ? currentColors.filter((item) => item !== color)
+        : [...currentColors, color]
     );
   };
 
@@ -148,6 +170,7 @@ export default function EditProductPage() {
           image: uploadedImage,
           category,
           sizes,
+          colors,
           stock_quantity: stockQuantity,
           is_active: isActive,
         }),
@@ -261,11 +284,7 @@ export default function EditProductPage() {
               </option>
 
               {merchCategories.map((item) => (
-                <option
-                  key={item}
-                  value={item}
-                  className="text-black"
-                >
+                <option key={item} value={item} className="text-black">
                   {item}
                 </option>
               ))}
@@ -353,6 +372,61 @@ export default function EditProductPage() {
 
           <p className="mt-2 text-xs text-gray-500">
             Select all sizes available for this product.
+          </p>
+        </div>
+
+        <div>
+          <label className="mb-3 block text-sm font-medium">
+            Available Colors
+          </label>
+
+          <div className="flex flex-wrap gap-5">
+            {availableColors.map((color) => {
+              const isSelected = colors.includes(color.name);
+
+              return (
+                <button
+                  key={color.name}
+                  type="button"
+                  onClick={() => toggleColor(color.name)}
+                  className="flex flex-col items-center gap-2"
+                  aria-pressed={isSelected}
+                >
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition ${
+                      isSelected
+                        ? "border-white ring-2 ring-white/40 ring-offset-2 ring-offset-black"
+                        : "border-white/20 hover:border-white/60"
+                    }`}
+                    style={{ backgroundColor: color.hex }}
+                  >
+                    {isSelected && (
+                      <span
+                        className={`text-sm font-bold ${
+                          color.name === "White" || color.name === "Pink"
+                            ? "text-black"
+                            : "text-white"
+                        }`}
+                      >
+                        ✓
+                      </span>
+                    )}
+                  </span>
+
+                  <span
+                    className={`text-xs ${
+                      isSelected ? "text-white" : "text-gray-400"
+                    }`}
+                  >
+                    {color.name}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-3 text-xs text-gray-500">
+            Select all colors available for this product.
           </p>
         </div>
 

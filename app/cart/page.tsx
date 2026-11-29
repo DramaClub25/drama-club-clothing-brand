@@ -1,3 +1,4 @@
+
 "use client";
 
 import Link from "next/link";
@@ -68,7 +69,7 @@ export default function CartPage() {
             <div className="border-t border-white/10">
               {items.map((item) => (
                 <div
-                  key={`${item.id}-${item.size}`}
+                  key={`${item.id}-${item.size ?? "no-size"}-${item.color ?? "no-color"}`}
                   className="grid gap-6 border-b border-white/10 py-8 sm:grid-cols-[140px_1fr] sm:gap-8"
                 >
                   {/* IMAGE */}
@@ -90,8 +91,14 @@ export default function CartPage() {
                             {item.name}
                           </h2>
 
-                          {item.size && (
+                          {item.color && (
                             <p className="mt-3 text-xs uppercase tracking-[0.2em] text-white/40">
+                              Color: {item.color}
+                            </p>
+                          )}
+
+                          {item.size && (
+                            <p className="mt-2 text-xs uppercase tracking-[0.2em] text-white/40">
                               Size: {item.size}
                             </p>
                           )}
@@ -112,7 +119,8 @@ export default function CartPage() {
                             updateQuantity(
                               item.id,
                               item.quantity - 1,
-                              item.size
+                              item.size,
+                              item.color
                             )
                           }
                           className="px-4 py-2 text-lg text-white/60 transition hover:text-white"
@@ -131,7 +139,8 @@ export default function CartPage() {
                             updateQuantity(
                               item.id,
                               item.quantity + 1,
-                              item.size
+                              item.size,
+                              item.color
                             )
                           }
                           className="px-4 py-2 text-lg text-white/60 transition hover:text-white"
@@ -144,7 +153,11 @@ export default function CartPage() {
                       <button
                         type="button"
                         onClick={() =>
-                          removeFromCart(item.id, item.size)
+                          removeFromCart(
+                            item.id,
+                            item.size,
+                            item.color
+                          )
                         }
                         className="text-xs uppercase tracking-[0.2em] text-white/40 underline underline-offset-4 transition hover:text-white"
                       >
@@ -224,6 +237,7 @@ export default function CartPage() {
           </p>
         </div>
       </section>
+
       <Footer />
     </main>
   );

@@ -70,6 +70,19 @@ const collections: Record<string, Collection> = {
   },
 };
 
+const categoryLinks = [
+  { name: "All", href: "/shop", slug: null },
+  { name: "Knit Sweaters", href: "/collections/knit-sweaters", slug: "knit-sweaters" },
+  { name: "T-Shirts", href: "/collections/t-shirts", slug: "t-shirts" },
+  { name: "Hoodies", href: "/collections/hoodies", slug: "hoodies" },
+  { name: "Jackets", href: "/collections/jackets", slug: "jackets" },
+  { name: "Bottoms", href: "/collections/bottoms", slug: "bottoms" },
+  { name: "Shirts", href: "/collections/shirts", slug: "shirts" },
+  { name: "Femme", href: "/collections/femme", slug: "femme" },
+  { name: "Kids", href: "/collections/kids", slug: "kids" },
+  { name: "Accessories", href: "/collections/accessories", slug: "accessories" },
+];
+
 type CollectionPageProps = {
   params: Promise<{
     slug: string;
@@ -145,6 +158,36 @@ export default async function CollectionPage({
           </p>
         </div>
       </section>
+
+      {/* Category Navigation */}
+      <nav
+        aria-label="Shop categories"
+        className="border-b border-white/10"
+      >
+        <div className="mx-auto flex max-w-7xl gap-9 overflow-x-auto px-6 py-6 whitespace-nowrap scrollbar-hide">
+          {categoryLinks.map((category) => {
+            const isActive = category.slug === slug;
+
+            return (
+              <Link
+                key={category.name}
+                href={category.href}
+                aria-current={isActive ? "page" : undefined}
+                className={`shrink-0 text-xs uppercase tracking-[0.2em] transition-colors ${
+                  isActive
+                    ? "text-white"
+                    : "text-white/50 hover:text-white"
+                }`}
+              >
+                {category.name}
+                {isActive && (
+                  <span className="mt-2 block h-px w-full bg-white" />
+                )}
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
 
       <section className="mx-auto flex max-w-7xl items-end justify-between px-6 pb-8 pt-16">
         <div>

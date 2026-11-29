@@ -12,11 +12,28 @@ type ProductOptionsProps = {
     image: string;
   };
   sizes: string[];
+  colors: string[];
+  selectedColor: string;
+  onColorChange: (color: string) => void;
+};
+
+const colorSwatches: Record<string, string> = {
+  Black: "#171717",
+  White: "#FFFFFF",
+  "Forest Green": "#31543B",
+  Navy: "#172B4D",
+  Red: "#B3262D",
+  Pink: "#E8A4B8",
+  Gray: "#808080",
+  "Royal Blue": "#2455A4",
 };
 
 export default function ProductOptions({
   product,
   sizes,
+  colors,
+  selectedColor,
+  onColorChange,
 }: ProductOptionsProps) {
   const { addToCart } = useCart();
 
@@ -33,13 +50,8 @@ export default function ProductOptions({
   };
 
   const handleAddToCart = () => {
-    // Require a size when the product has size options.
-    if (sizes.length > 0 && !selectedSize) {
-      return;
-    }
-
-    console.log("PRODUCT BEING ADDED:", product);
-    console.log("SELECTED SIZE:", selectedSize);
+    if (sizes.length > 0 && !selectedSize) return;
+    if (colors.length > 0 && !selectedColor) return;
 
     addToCart(
       {
@@ -48,6 +60,7 @@ export default function ProductOptions({
         price: product.price,
         image: product.image,
         ...(selectedSize ? { size: selectedSize } : {}),
+        ...(selectedColor ? { color: selectedColor } : {}),
       },
       quantity
     );
@@ -61,6 +74,64 @@ export default function ProductOptions({
 
   return (
     <>
+      {/* COLOR */}
+      {colors.length > 0 && (
+        <div className="mt-10">
+          <div className="mb-4 flex items-center justify-between">
+            <p className="text-xs uppercase tracking-[0.2em]">
+              Select Color
+            </p>
+
+            <p className="text-xs text-white/50">
+              {selectedColor}
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-5">
+            {colors.map((color) => {
+              const isSelected = selectedColor === color;
+              const swatch = colorSwatches[color] || "#808080";
+
+              return (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => onColorChange(color)}
+                  aria-label={`Select ${color}`}
+                  aria-pressed={isSelected}
+                  className="flex flex-col items-center gap-2"
+                >
+                  <span
+                    className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition ${
+                      isSelected
+                        ? "border-white ring-2 ring-white/40 ring-offset-2 ring-offset-black"
+                        : "border-white/20 hover:border-white/60"
+                    }`}
+                    style={{ backgroundColor: swatch }}
+                  >
+                    {isSelected && (
+                      <span
+                        className={
+                          color === "White" || color === "Pink"
+                            ? "text-black"
+                            : "text-white"
+                        }
+                      >
+                        ✓
+                      </span>
+                    )}
+                  </span>
+
+                  <span className="text-xs text-white/60">
+                    {color}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* SIZE */}
       {sizes.length > 0 && (
         <div className="mt-10">
@@ -134,14 +205,19 @@ export default function ProductOptions({
       <button
         type="button"
         onClick={handleAddToCart}
-        disabled={sizes.length > 0 && !selectedSize}
+        disabled={
+          (sizes.length > 0 && !selectedSize) ||
+          (colors.length > 0 && !selectedColor)
+        }
         className="mt-8 w-full bg-white px-8 py-5 text-sm font-medium uppercase tracking-[0.2em] text-black transition hover:bg-white/80 disabled:cursor-not-allowed disabled:bg-white/30 disabled:text-white/50"
       >
         {added
           ? "Added to Cart ✓"
           : sizes.length > 0 && !selectedSize
             ? "Select a Size"
-            : "Add to Cart"}
+            : colors.length > 0 && !selectedColor
+              ? "Select a Color"
+              : "Add to Cart"}
       </button>
     </>
   );

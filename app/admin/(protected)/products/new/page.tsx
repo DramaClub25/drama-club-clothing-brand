@@ -6,18 +6,19 @@ import { useState } from "react";
 import { merchCategories } from "@/data/merch/categories";
 
 const availableSizes = [
-  "3XS",
-  "2XS",
-  "XS",
-  "S",
-  "M",
-  "L",
-  "XL",
-  "2XL",
-  "3XL",
-  "4XL",
-  "5XL",
-  "6XL",
+  "3XS", "2XS", "XS", "S", "M", "L",
+  "XL", "2XL", "3XL", "4XL", "5XL", "6XL",
+];
+
+const availableColors = [
+  { name: "Black", hex: "#171717" },
+  { name: "White", hex: "#FFFFFF" },
+  { name: "Forest Green", hex: "#31543B" },
+  { name: "Navy", hex: "#172B4D" },
+  { name: "Red", hex: "#B3262D" },
+  { name: "Pink", hex: "#E8A4B8" },
+  { name: "Gray", hex: "#808080" },
+  { name: "Royal Blue", hex: "#2455A4" },
 ];
 
 export default function NewProductPage() {
@@ -35,14 +36,23 @@ export default function NewProductPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [category, setCategory] = useState("");
   const [sizes, setSizes] = useState<string[]>([]);
+  const [colors, setColors] = useState<string[]>([]);
   const [stockQuantity, setStockQuantity] = useState("0");
   const [isActive, setIsActive] = useState(true);
 
   const toggleSize = (size: string) => {
-    setSizes((currentSizes) =>
-      currentSizes.includes(size)
-        ? currentSizes.filter((item) => item !== size)
-        : [...currentSizes, size]
+    setSizes((current) =>
+      current.includes(size)
+        ? current.filter((item) => item !== size)
+        : [...current, size]
+    );
+  };
+
+  const toggleColor = (color: string) => {
+    setColors((current) =>
+      current.includes(color)
+        ? current.filter((item) => item !== color)
+        : [...current, color]
     );
   };
 
@@ -102,6 +112,7 @@ export default function NewProductPage() {
           image: uploadedImage,
           category,
           sizes,
+          colors,
           stock_quantity: stockQuantity,
           is_active: isActive,
         }),
@@ -218,7 +229,6 @@ export default function NewProductPage() {
               accept="image/jpeg,image/png,image/webp,image/gif"
               onChange={(e) => {
                 const file = e.target.files?.[0];
-
                 if (!file) return;
 
                 if (file.size > 5 * 1024 * 1024) {
@@ -252,6 +262,50 @@ export default function NewProductPage() {
           </div>
         </div>
 
+        {/* COLORS */}
+        <div>
+          <label className="mb-3 block text-sm font-medium">
+            Available Colors
+          </label>
+
+          <div className="flex flex-wrap gap-4">
+            {availableColors.map((color) => {
+              const selected = colors.includes(color.name);
+
+              return (
+                <button
+                  key={color.name}
+                  type="button"
+                  onClick={() => toggleColor(color.name)}
+                  aria-pressed={selected}
+                  className="flex min-w-20 flex-col items-center gap-2"
+                >
+                  <span
+                    className={`h-9 w-9 rounded-full border-2 transition ${
+                      selected
+                        ? "border-blue-500 ring-2 ring-blue-500 ring-offset-2 ring-offset-black"
+                        : "border-gray-400"
+                    }`}
+                    style={{ backgroundColor: color.hex }}
+                  />
+
+                  <span className="text-xs">{color.name}</span>
+                  {selected && (
+                    <span className="text-[10px] text-blue-400">
+                      Selected
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="mt-3 text-xs text-gray-500">
+            Select all colors available for this product.
+          </p>
+        </div>
+
+        {/* SIZES */}
         <div>
           <label className="mb-3 block text-sm font-medium">
             Available Sizes
@@ -303,13 +357,8 @@ export default function NewProductPage() {
           Make product active
         </label>
 
-        {error && (
-          <p className="text-sm text-red-500">{error}</p>
-        )}
-
-        {success && (
-          <p className="text-sm text-green-500">{success}</p>
-        )}
+        {error && <p className="text-sm text-red-500">{error}</p>}
+        {success && <p className="text-sm text-green-500">{success}</p>}
 
         <div className="flex gap-3">
           <Link

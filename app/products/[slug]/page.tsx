@@ -1,13 +1,13 @@
 
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import ProductGallery from "@/components/products/ProductGallery";
-import ProductOptions from "@/components/products/ProductOptions";
+import ProductConfigurator from "@/components/products/ProductConfigurator";
 import CartLink from "@/components/cart/CartLink";
 
 type ProductImage = {
   src: string;
   label: string;
+  color?: string;
 };
 
 export default async function ProductPage({
@@ -16,7 +16,6 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-
   const supabase = await createClient();
 
   const { data: product, error } = await supabase
@@ -56,14 +55,17 @@ export default async function ProductPage({
   const galleryImages: ProductImage[] =
     Array.isArray(product.images) && product.images.length > 0
       ? (product.images as ProductImage[])
-      : [
-          {
-            src: product.image,
-            label: "Product",
-          },
-        ];
+      : product.image
+        ? [{ src: product.image, label: "Product" }]
+        : [];
 
-  const sizes = product.sizes ?? [];
+  const sizes: string[] = Array.isArray(product.sizes)
+    ? product.sizes
+    : [];
+
+  const colors: string[] = Array.isArray(product.colors)
+    ? product.colors
+    : [];
 
   return (
     <main className="bg-black text-white">
@@ -83,72 +85,22 @@ export default async function ProductPage({
 
       {/* PRODUCT */}
       <section className="mx-auto max-w-7xl px-6 py-12 md:py-20">
-        <div className="grid grid-cols-1 gap-12 md:grid-cols-2 md:gap-16 lg:gap-24">
-          {/* IMAGE */}
-          <div>
-            <ProductGallery images={galleryImages} />
-
-            <p className="mt-4 text-xs uppercase tracking-[0.2em] text-white/30">
-              Drama Club Brand Clothing x Accessories
-            </p>
-          </div>
-
-          {/* INFO */}
-          <div className="flex flex-col justify-center">
-            <p className="text-xs uppercase tracking-[0.3em] text-white/40">
-              {product.category}
-            </p>
-
-            <h1 className="mt-5 font-serif text-4xl leading-tight sm:text-5xl lg:text-6xl">
-              {product.name}
-            </h1>
-
-            <p className="mt-7 text-2xl text-white/90">
-              ${Number(product.price).toFixed(2)}
-            </p>
-
-            <p className="mt-8 max-w-xl text-sm leading-7 text-white/60">
-              {product.description ||
-                "Drama Club Brand Clothing and Accessories."}
-            </p>
-
-            <ProductOptions
-              product={{
-                id: product.id,
-                name: product.name,
-                price: Number(product.price),
-                image: product.image,
-              }}
-              sizes={sizes}
-            />
-
-            {/* DETAILS */}
-            <div className="mt-10 border-t border-white/10">
-              <div className="border-b border-white/10 py-5">
-                <p className="text-xs uppercase tracking-[0.2em]">
-                  Product Details
-                </p>
-
-                <p className="mt-3 text-sm leading-6 text-white/50">
-                  Authentic Drama Club Brand merchandise. Product
-                  availability, materials, sizing, and care information
-                  will be managed through the store.
-                </p>
-              </div>
-
-              <div className="py-5">
-                <p className="text-xs uppercase tracking-[0.2em]">
-                  Shipping & Returns
-                </p>
-
-                <p className="mt-3 text-sm leading-6 text-white/50">
-                  Please review our shipping and return policies before
-                  completing your purchase.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ProductConfigurator
+          product={{
+            id: product.id,
+            name: product.name,
+            price: Number(product.price),
+            image: product.image || galleryImages[0]?.src || "",
+          }}
+          category={product.category}
+          description={
+            product.description ||
+            "Drama Club Brand Clothing and Accessories."
+          }
+          images={galleryImages}
+          colors={colors}
+          sizes={sizes}
+        />
       </section>
 
       {/* STATEMENT */}

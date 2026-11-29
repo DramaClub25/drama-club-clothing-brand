@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -16,14 +17,20 @@ export type CartItem = {
   price: number;
   image: string;
   size?: string;
+  color?: string;
   quantity: number;
 };
 
 type CartContextType = {
   items: CartItem[];
   addToCart: (item: Omit<CartItem, "quantity">, quantity?: number) => void;
-  removeFromCart: (id: string, size?: string) => void;
-  updateQuantity: (id: string, quantity: number, size?: string) => void;
+  removeFromCart: (id: string, size?: string, color?: string) => void;
+  updateQuantity: (
+    id: string,
+    quantity: number,
+    size?: string,
+    color?: string
+  ) => void;
   clearCart: () => void;
   cartCount: number;
   cartTotal: number;
@@ -55,10 +62,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!isLoaded) return;
 
-    localStorage.setItem(
-      "drama-club-cart",
-      JSON.stringify(items)
-    );
+    localStorage.setItem("drama-club-cart", JSON.stringify(items));
   }, [items, isLoaded]);
 
   const addToCart = (
@@ -69,13 +73,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       const existingItem = currentItems.find(
         (cartItem) =>
           cartItem.id === item.id &&
-          cartItem.size === item.size
+          cartItem.size === item.size &&
+          cartItem.color === item.color
       );
 
       if (existingItem) {
         return currentItems.map((cartItem) =>
           cartItem.id === item.id &&
-          cartItem.size === item.size
+          cartItem.size === item.size &&
+          cartItem.color === item.color
             ? {
                 ...cartItem,
                 quantity: cartItem.quantity + quantity,
@@ -94,10 +100,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const removeFromCart = (id: string, size?: string) => {
+  const removeFromCart = (
+    id: string,
+    size?: string,
+    color?: string
+  ) => {
     setItems((currentItems) =>
       currentItems.filter(
-        (item) => !(item.id === id && item.size === size)
+        (item) =>
+          !(
+            item.id === id &&
+            item.size === size &&
+            item.color === color
+          )
       )
     );
   };
@@ -105,16 +120,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const updateQuantity = (
     id: string,
     quantity: number,
-    size?: string
+    size?: string,
+    color?: string
   ) => {
     if (quantity <= 0) {
-      removeFromCart(id, size);
+      removeFromCart(id, size, color);
       return;
     }
 
     setItems((currentItems) =>
       currentItems.map((item) =>
-        item.id === id && item.size === size
+        item.id === id &&
+        item.size === size &&
+        item.color === color
           ? {
               ...item,
               quantity,
@@ -124,24 +142,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   };
 
-const clearCart = useCallback(() => {
-  setItems([]);
-}, []);
+  const clearCart = useCallback(() => {
+    setItems([]);
+  }, []);
 
   const cartCount = useMemo(
-    () =>
-      items.reduce(
-        (total, item) => total + item.quantity,
-        0
-      ),
+    () => items.reduce((total, item) => total + item.quantity, 0),
     [items]
   );
 
   const cartTotal = useMemo(
     () =>
       items.reduce(
-        (total, item) =>
-          total + item.price * item.quantity,
+        (total, item) => total + item.price * item.quantity,
         0
       ),
     [items]
@@ -169,9 +182,7 @@ export function useCart() {
   const context = useContext(CartContext);
 
   if (!context) {
-    throw new Error(
-      "useCart must be used inside a CartProvider"
-    );
+    throw new Error("useCart must be used inside a CartProvider");
   }
 
   return context;

@@ -5,8 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function POST(request: Request) {
   try {
-    // Verify the logged-in admin
     const authClient = await createServerClient();
+
     const {
       data: { user },
     } = await authClient.auth.getUser();
@@ -28,11 +28,11 @@ export async function POST(request: Request) {
       image,
       category,
       sizes,
+      colors,
       stock_quantity,
       is_active,
     } = body;
 
-    // Basic validation
     if (!name || !slug || !category || price === "" || price == null) {
       return NextResponse.json(
         { error: "Name, slug, category, and price are required." },
@@ -69,6 +69,7 @@ export async function POST(request: Request) {
         images: [],
         category: String(category).trim(),
         sizes: Array.isArray(sizes) ? sizes : [],
+        colors: Array.isArray(colors) ? colors : [],
         stock_quantity: stockQuantity,
         is_active: Boolean(is_active),
       })
@@ -95,8 +96,8 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
-    // Verify the logged-in admin
     const authClient = await createServerClient();
+
     const {
       data: { user },
     } = await authClient.auth.getUser();
@@ -119,11 +120,11 @@ export async function PATCH(request: Request) {
       image,
       category,
       sizes,
+      colors,
       stock_quantity,
       is_active,
     } = body;
 
-    // Basic validation
     if (
       !id ||
       !name ||
@@ -168,6 +169,7 @@ export async function PATCH(request: Request) {
         image: image || "",
         category: String(category).trim(),
         sizes: Array.isArray(sizes) ? sizes : [],
+        colors: Array.isArray(colors) ? colors : [],
         stock_quantity: stockQuantity,
         is_active: Boolean(is_active),
         updated_at: new Date().toISOString(),
