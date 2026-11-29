@@ -25,6 +25,15 @@ type ProductConfiguratorProps = {
   sizes: string[];
 };
 
+function formatDescription(description: string) {
+  return description
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/p>\s*<p[^>]*>/gi, "\n\n")
+    .replace(/<\/?p[^>]*>/gi, "")
+    .replace(/&nbsp;/gi, " ")
+    .trim();
+}
+
 export default function ProductConfigurator({
   product,
   category,
@@ -82,9 +91,9 @@ export default function ProductConfigurator({
           ${product.price.toFixed(2)}
         </p>
 
-        <p className="mt-8 max-w-xl text-sm leading-7 text-white/60">
-          {description}
-        </p>
+        <div className="mt-8 max-w-xl whitespace-pre-line text-sm leading-7 text-white/60">
+          {formatDescription(description)}
+        </div>
 
         <ProductOptions
           product={{
