@@ -1,8 +1,8 @@
+
 import Link from "next/link";
-import Image from "next/image";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
-import { merchProducts } from "@/data/merch";
+import { createClient } from "@/lib/supabase/server";
 
 const collections = [
   {
@@ -70,7 +70,28 @@ const collections = [
   },
 ];
 
-export default function CollectionsPage() {
+type CollectionProduct = {
+  id: string;
+  name: string;
+  image: string | null;
+  category: string;
+};
+
+export default async function CollectionsPage() {
+  const supabase = await createClient();
+
+  const { data: products, error } = await supabase
+    .from("products")
+    .select("id, name, image, category")
+    .eq("is_active", true)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    console.error("Collections products error:", error);
+  }
+
+  const activeProducts = (products || []) as CollectionProduct[];
+
   return (
     <main className="bg-black text-white">
       <Header />
@@ -118,11 +139,13 @@ export default function CollectionsPage() {
 
         <div className="grid grid-cols-1 gap-x-5 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
           {collections.map((collection) => {
-            const products = merchProducts.filter(
+            const collectionProducts = activeProducts.filter(
               (product) => product.category === collection.category
             );
 
-            const featuredProduct = products[0];
+            const featuredProduct = collectionProducts.find(
+              (product) => product.image
+            );
 
             return (
               <Link
@@ -133,18 +156,19 @@ export default function CollectionsPage() {
                 <article>
                   {/* IMAGE */}
                   <div className="relative aspect-[4/5] overflow-hidden bg-white/5">
-                    {featuredProduct ? (
-                      <Image
+                    {featuredProduct?.image ? (
+                      <img
                         src={featuredProduct.image}
-                        alt={collection.name}
-                        fill
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover transition duration-700 group-hover:scale-[1.04]"
+                        alt={featuredProduct.name}
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-[1.04]"
                       />
                     ) : (
                       <div className="flex h-full items-center justify-center">
                         <p className="text-xs uppercase tracking-[0.25em] text-white/20">
-                          Coming Soon
+                          {collectionProducts.length > 0
+                            ? "Image Coming Soon"
+                            : "Coming Soon"}
                         </p>
                       </div>
                     )}
@@ -165,7 +189,7 @@ export default function CollectionsPage() {
                       </h3>
 
                       <span className="pt-1 text-xs uppercase tracking-[0.15em] text-white/30">
-                        {products.length}
+                        {collectionProducts.length}
                       </span>
                     </div>
 
