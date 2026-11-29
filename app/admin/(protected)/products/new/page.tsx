@@ -5,7 +5,20 @@ import Link from "next/link";
 import { useState } from "react";
 import { merchCategories } from "@/data/merch/categories";
 
-const availableSizes = ["S", "M", "L", "XL", "2XL", "3XL"];
+const availableSizes = [
+  "3XS",
+  "2XS",
+  "XS",
+  "S",
+  "M",
+  "L",
+  "XL",
+  "2XL",
+  "3XL",
+  "4XL",
+  "5XL",
+  "6XL",
+];
 
 export default function NewProductPage() {
   const [error, setError] = useState("");

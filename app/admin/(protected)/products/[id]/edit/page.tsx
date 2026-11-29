@@ -19,7 +19,20 @@ type Product = {
   is_active: boolean;
 };
 
-const availableSizes = ["S", "M", "L", "XL", "2XL", "3XL"];
+const availableSizes = [
+  "3XS",
+  "2XS",
+  "XS",
+  "S",
+  "M",
+  "L",
+  "XL",
+  "2XL",
+  "3XL",
+  "4XL",
+  "5XL",
+  "6XL",
+];
 
 export default function EditProductPage() {
   const params = useParams();

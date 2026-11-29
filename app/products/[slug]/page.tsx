@@ -1,8 +1,14 @@
+
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
 import ProductGallery from "@/components/products/ProductGallery";
-import { merchProducts } from "@/data/merch";
 import ProductOptions from "@/components/products/ProductOptions";
 import CartLink from "@/components/cart/CartLink";
+
+type ProductImage = {
+  src: string;
+  label: string;
+};
 
 export default async function ProductPage({
   params,
@@ -11,7 +17,18 @@ export default async function ProductPage({
 }) {
   const { slug } = await params;
 
-  const product = merchProducts.find((item) => item.slug === slug);
+  const supabase = await createClient();
+
+  const { data: product, error } = await supabase
+    .from("products")
+    .select("*")
+    .eq("slug", slug)
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Product fetch error:", error);
+  }
 
   if (!product) {
     return (
@@ -36,9 +53,9 @@ export default async function ProductPage({
     );
   }
 
-  const galleryImages =
-    product.images && product.images.length > 0
-      ? product.images
+  const galleryImages: ProductImage[] =
+    Array.isArray(product.images) && product.images.length > 0
+      ? (product.images as ProductImage[])
       : [
           {
             src: product.image,
@@ -46,8 +63,7 @@ export default async function ProductPage({
           },
         ];
 
-const sizes = product.sizes ?? [];
-
+  const sizes = product.sizes ?? [];
 
   return (
     <main className="bg-black text-white">
@@ -62,7 +78,6 @@ const sizes = product.sizes ?? [];
           </Link>
 
           <CartLink />
-
         </div>
       </header>
 
@@ -89,7 +104,7 @@ const sizes = product.sizes ?? [];
             </h1>
 
             <p className="mt-7 text-2xl text-white/90">
-              ${product.price.toFixed(2)}
+              ${Number(product.price).toFixed(2)}
             </p>
 
             <p className="mt-8 max-w-xl text-sm leading-7 text-white/60">
@@ -98,14 +113,14 @@ const sizes = product.sizes ?? [];
             </p>
 
             <ProductOptions
-                product={{
-                  id: product.id,
-                  name: product.name,
-                  price: product.price,
-                  image: product.image,
-                }}
-                sizes={sizes}
-              />
+              product={{
+                id: product.id,
+                name: product.name,
+                price: Number(product.price),
+                image: product.image,
+              }}
+              sizes={sizes}
+            />
 
             {/* DETAILS */}
             <div className="mt-10 border-t border-white/10">
