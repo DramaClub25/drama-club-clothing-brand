@@ -13,6 +13,7 @@ export type MerchProduct = {
   images?: MerchProductImage[]
   category: string
   sizes?: string[]
+  collection_slugs?: string[]
   // colors?: string[]
   // featured?: boolean
 }

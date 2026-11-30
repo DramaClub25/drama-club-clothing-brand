@@ -1,3 +1,4 @@
+
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import BrandValues from "@/components/story/BrandValues";
@@ -17,18 +18,14 @@ export default function StoryPage() {
           </p>
 
           <h1 className="font-serif text-6xl leading-none sm:text-7xl md:text-8xl lg:text-9xl">
-            DRAMA CLUB
+            DRAMA CLUB BRAND
           </h1>
 
           <div className="mx-auto mt-8 h-px w-20 bg-white/40" />
-
-          <p className="mx-auto mt-8 max-w-2xl text-sm uppercase tracking-[0.25em] text-white/60 sm:text-base">
-            Plays on the Stage of Life.
-          </p>
         </div>
       </section>
 
-      {/* INTRO */}
+      {/* STORY INTRO */}
       <section className="border-t border-white/10 px-6 py-24 md:py-32">
         <div className="mx-auto max-w-4xl">
           <p className="mb-8 text-xs uppercase tracking-[0.35em] text-white/40">
@@ -42,6 +39,25 @@ export default function StoryPage() {
           </h2>
 
           <div className="mt-10 max-w-2xl space-y-6 text-base leading-8 text-white/65">
+
+            {/* BRAND HISTORY */}
+            <p>
+              Drama Club Brand was created in 1997 as a response to a need
+              to fill a void. It's not about being a tough guy or a
+              troublemaker. It's a play on words as the brand promotes
+              managing drama rather than running from it, because drama
+              is a natural part of life!
+            </p>
+
+            <p>
+              The name "Drama Club" also refers to the dramatic nature
+              of some of our clothing, which features the likes of
+              anti-gun violence messaging, many depictions of hyenas,
+              elements of classic hip hop culture, and a women's line
+              called Drama Club "FEMME".
+            </p>
+
+            {/* EXISTING BRAND NARRATIVE */}
             <p>
               Drama Club Brand is built around the idea that life is a stage.
               Every day brings a new role, a new scene, and a new opportunity
@@ -57,35 +73,40 @@ export default function StoryPage() {
         </div>
       </section>
 
-      {/* VALUES */}
+      {/* BRAND VALUES */}
       <BrandValues />
 
-      {/* HYENA */}
-      <HyenaSection />
-
-      {/* JOE GANS */}
-      <JoeGansSection />
-
-      {/* PHILOSOPHY */}
-      <section className="border-t border-white/10 px-6 py-24 text-center md:py-40">
-        <div className="mx-auto max-w-4xl">
+      {/* THE MOTTO */}
+      <section className="border-t border-white/10 px-6 py-24 md:py-32">
+        <div className="mx-auto max-w-4xl text-center">
           <p className="text-xs uppercase tracking-[0.4em] text-white/40">
-            The Philosophy
+            The Motto
           </p>
 
-          <h2 className="mt-8 font-serif text-5xl leading-tight sm:text-6xl md:text-7xl">
-            Life is the stage.
+          <h2 className="mt-8 font-serif text-4xl leading-tight sm:text-5xl md:text-6xl">
+            Drama Club Plays on the Stage of Life!
           </h2>
 
-          <p className="mx-auto mt-8 max-w-2xl text-sm leading-7 text-white/60 sm:text-base">
-            There are no rehearsals. No second takes. Step into your role. Own your story. Make your entrance count.
+          <div className="mx-auto mt-8 h-px w-20 bg-[#c8a84e]" />
+
+          <p className="mt-10 font-serif text-2xl italic text-white/80 sm:text-3xl">
+            "It's a statement....An Assertion!"
           </p>
 
-          <p className="mt-10 text-xs uppercase tracking-[0.3em] text-white/40">
-            Drama Club Brand x Accessories
+          <p className="mx-auto mt-8 max-w-3xl text-sm leading-8 text-white/60 sm:text-base">
+            This phrase has been uttered by the founder of Drama Club
+            Brand and some of his closest friends for 30 years! It
+            succinctly describes the brand's limitless boundaries and
+            captures the essence of the mission!
           </p>
         </div>
       </section>
+
+      {/* THE MASCOT */}
+      <HyenaSection />
+
+      {/* LEGACY: JOE GANS */}
+      <JoeGansSection />
 
       {/* SHOP CTA */}
       <section className="border-t border-white/10 px-6 py-20 text-center">

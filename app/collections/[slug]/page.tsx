@@ -14,6 +14,12 @@ type Collection = {
 };
 
 const collections: Record<string, Collection> = {
+  "joe-gans": {
+  name: "Joe Gans Collection",
+  category: "Joe Gans",
+  description:
+    "A commemorative collection honoring Joe Gans, a pioneering champion whose legacy extends beyond the boxing ring.",
+},
   "knit-sweaters": {
     name: "Knit Sweaters",
     category: "Knit Sweaters",
@@ -72,6 +78,7 @@ const collections: Record<string, Collection> = {
 
 const categoryLinks = [
   { name: "All", href: "/shop", slug: null },
+  { name: "Joe Gans", href: "/collections/joe-gans", slug: "joe-gans" },
   { name: "Knit Sweaters", href: "/collections/knit-sweaters", slug: "knit-sweaters" },
   { name: "T-Shirts", href: "/collections/t-shirts", slug: "t-shirts" },
   { name: "Hoodies", href: "/collections/hoodies", slug: "hoodies" },
@@ -102,14 +109,26 @@ export default async function CollectionPage({
 
   const supabase = await createClient();
 
-  const { data: databaseProducts, error } = await supabase
-    .from("products")
-    .select(
-      "id, name, slug, description, price, image, images, category, sizes"
-    )
+
+let query = supabase
+  .from("products")
+  .select(
+    "id, name, slug, description, price, image, images, category, sizes, collection_slugs"
+  );
+
+if (slug === "joe-gans") {
+  query = query.contains("collection_slugs", ["joe-gans"]);
+} else {
+  query = query
     .eq("category", collection.category)
-    .eq("is_active", true)
-    .order("created_at", { ascending: false });
+    .eq("is_active", true);
+}
+
+const { data: databaseProducts, error } = await query.order(
+  "created_at",
+  { ascending: false }
+);
+
 
   if (error) {
     console.error("Collection products error:", error);
@@ -128,6 +147,7 @@ export default async function CollectionPage({
       images: product.images ?? [],
       category: product.category,
       sizes: product.sizes ?? [],
+      collection_slugs: product.collection_slugs ?? [],
     }));
 
   return (
