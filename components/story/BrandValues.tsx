@@ -1,14 +1,15 @@
+
 export default function BrandValues() {
   const values = [
     {
       number: "01",
       title: "Expression",
-      text: "Style is personal. Drama Club is made for people who use what they wear to say something without saying a word.",
+      text: "Style is personal. Drama Club Brand is made for people who use what they wear to say something without saying a word.",
     },
     {
       number: "02",
       title: "Culture",
-      text: "Our designs draw from music, fashion, history, performance, and the culture that shapes the way we see the world.",
+      text: "Drama Club Brand is heavily inspired by classic hip hop culture! Many of our items feature elements from hip hop's rich cultural history.",
     },
     {
       number: "03",

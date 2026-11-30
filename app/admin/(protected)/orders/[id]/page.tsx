@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
+import OrderFulfillment from "@/components/admin/OrderFulfillment";
 
 export const dynamic = "force-dynamic";
 
@@ -127,6 +128,14 @@ export default async function OrderDetailsPage({
           </section>
 
           <div className="space-y-6">
+            <OrderFulfillment
+                orderId={order.id}
+                initialStatus={order.fulfillment_status}
+                initialCarrier={order.shipping_carrier}
+                initialTrackingNumber={order.tracking_number}
+                shippedAt={order.shipped_at}
+                deliveredAt={order.delivered_at}
+              />
             <section className="border border-white/10 p-6">
               <h2 className="font-serif text-2xl">Customer</h2>
 

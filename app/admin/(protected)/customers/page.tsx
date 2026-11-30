@@ -83,7 +83,10 @@ export default async function CustomersPage() {
                 <td className="p-5 text-neutral-400">{customer.email}</td>
                 <td className="p-5">{customer.orders}</td>
                 <td className="p-5">
-                  ${customer.totalSpent.toFixed(2)}
+                    {new Intl.NumberFormat("en-US", {
+                      style: "currency",
+                      currency: "USD",
+                    }).format(customer.totalSpent / 100)}
                 </td>
               </tr>
             ))}
