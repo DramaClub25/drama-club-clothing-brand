@@ -4,7 +4,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import Image from "next/image";
-import { ShoppingBag } from "lucide-react";
+import { ShoppingBag, Gift, X } from "lucide-react";
 import { useCart } from "@/components/cart/CartContext";
 import Footer from "@/components/layout/Footer";
 
@@ -19,6 +19,70 @@ export default function CheckoutPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const [giftCardCode, setGiftCardCode] = useState("");
+  const [appliedGiftCard, setAppliedGiftCard] = useState<{
+    code: string;
+    balance: number;
+    amountApplied: number;
+  } | null>(null);
+
+  const [isApplying, setIsApplying] = useState(false);
+  const [giftCardError, setGiftCardError] = useState("");
+  const [giftCardMessage, setGiftCardMessage] = useState("");
+
+  const handleApplyGiftCard = async () => {
+    const code = giftCardCode.trim().toUpperCase();
+
+    if (!code) {
+      setGiftCardError("Please enter a gift card code.");
+      return;
+    }
+
+    setIsApplying(true);
+    setGiftCardError("");
+    setGiftCardMessage("");
+    setAppliedGiftCard(null);
+
+    try {
+      const response = await fetch("/api/gift-card/validate", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ code, subtotal: cartTotal }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Unable to validate gift card.");
+      }
+
+      setAppliedGiftCard({
+        code,
+        balance: data.availableBalance / 100,
+        amountApplied: data.amountApplied / 100,
+      });
+
+      setGiftCardMessage("Gift card successfully applied.");
+    } catch (err) {
+      setGiftCardError(
+        err instanceof Error
+          ? err.message
+          : "Unable to validate gift card."
+      );
+    } finally {
+      setIsApplying(false);
+    }
+  };
+
+  const handleRemoveGiftCard = () => {
+    setAppliedGiftCard(null);
+    setGiftCardCode("");
+    setGiftCardError("");
+    setGiftCardMessage("");
+  };
+
   const handleCheckout = async () => {
     setIsLoading(true);
     setError("");
@@ -29,7 +93,10 @@ export default function CheckoutPage() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ items }),
+        body: JSON.stringify({
+          items,
+          giftCardCode: appliedGiftCard?.code ?? null,
+        }),
       });
 
       const data = await response.json();
@@ -48,6 +115,10 @@ export default function CheckoutPage() {
       setIsLoading(false);
     }
   };
+
+  const remainingBalance = appliedGiftCard
+    ? Math.max(0, cartTotal - appliedGiftCard.amountApplied)
+    : cartTotal;
 
   if (items.length === 0) {
     return (
@@ -92,7 +163,6 @@ export default function CheckoutPage() {
 
   return (
     <main className="min-h-screen bg-black text-white">
-      {/* HEADER */}
       <header className="border-b border-white/10">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
           <Link
@@ -124,7 +194,6 @@ export default function CheckoutPage() {
         </div>
       </header>
 
-      {/* CHECKOUT */}
       <section className="mx-auto max-w-7xl px-6 py-12 md:py-20">
         <div className="mb-12">
           <p className="text-xs uppercase tracking-[0.3em] text-white/40">
@@ -137,7 +206,6 @@ export default function CheckoutPage() {
         </div>
 
         <div className="grid gap-12 lg:grid-cols-[1fr_400px]">
-          {/* CHECKOUT INFORMATION */}
           <div className="flex flex-col justify-center">
             <div className="max-w-xl">
               <p className="text-xs uppercase tracking-[0.3em] text-white/40">
@@ -153,6 +221,108 @@ export default function CheckoutPage() {
                 powered by Stripe to enter your contact information
                 and shipping address and complete your purchase.
               </p>
+
+              {/* GIFT CARD */}
+              <div className="mt-8 border border-white/10 p-5">
+                <div className="flex items-center gap-3">
+                  <Gift size={20} strokeWidth={1.5} />
+
+                  <h3 className="text-sm uppercase tracking-[0.15em]">
+                    Have a Gift Card?
+                  </h3>
+                </div>
+
+                {appliedGiftCard ? (
+                  <div className="mt-5">
+                    <div className="flex items-center justify-between gap-4">
+                      <div>
+                        <p className="text-xs text-green-400">
+                          Gift card applied
+                        </p>
+
+                        <p className="mt-1 text-sm tracking-wider">
+                          {appliedGiftCard.code}
+                        </p>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={handleRemoveGiftCard}
+                        className="flex items-center gap-1 text-xs text-white/50 transition hover:text-white"
+                      >
+                        <X size={14} />
+                        Remove
+                      </button>
+                    </div>
+
+                    <div className="mt-5 space-y-2 border-t border-white/10 pt-4 text-sm">
+                      <div className="flex justify-between">
+                        <span className="text-white/50">
+                          Available balance
+                        </span>
+                        <span>
+                          ${appliedGiftCard.balance.toFixed(2)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between">
+                        <span className="text-white/50">
+                          Applied to order
+                        </span>
+                        <span className="text-green-400">
+                          -${appliedGiftCard.amountApplied.toFixed(2)}
+                        </span>
+                      </div>
+
+                      <div className="flex justify-between border-t border-white/10 pt-3">
+                        <span className="text-white/50">
+                          Remaining merchandise
+                        </span>
+                        <span>
+                          ${remainingBalance.toFixed(2)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <div className="mt-4 flex flex-col gap-3 sm:flex-row">
+                      <input
+                        type="text"
+                        value={giftCardCode}
+                        onChange={(event) => {
+                          setGiftCardCode(event.target.value.toUpperCase());
+                          setGiftCardError("");
+                          setGiftCardMessage("");
+                        }}
+                        placeholder="Enter gift card code"
+                        className="min-w-0 flex-1 border border-white/20 bg-transparent px-4 py-3 text-sm uppercase tracking-wider text-white outline-none placeholder:text-white/30 focus:border-white"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={handleApplyGiftCard}
+                        disabled={isApplying || !giftCardCode.trim()}
+                        className="border border-white px-6 py-3 text-xs font-medium uppercase tracking-[0.15em] transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {isApplying ? "Checking..." : "Apply"}
+                      </button>
+                    </div>
+
+                    {giftCardError && (
+                      <p className="mt-3 text-sm text-red-400">
+                        {giftCardError}
+                      </p>
+                    )}
+
+                    {giftCardMessage && (
+                      <p className="mt-3 text-sm text-green-400">
+                        {giftCardMessage}
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
 
               <div className="mt-8 border border-white/10 p-5">
                 <div className="flex items-center gap-3">
@@ -177,7 +347,9 @@ export default function CheckoutPage() {
               >
                 {isLoading
                   ? "Redirecting to Stripe..."
-                  : "Continue to Payment"}
+                  : remainingBalance === 0 && appliedGiftCard
+                    ? "Complete Order"
+                    : "Continue to Payment"}
               </button>
 
               {error && (
@@ -247,6 +419,18 @@ export default function CheckoutPage() {
                 </span>
               </div>
 
+              {appliedGiftCard && (
+                <div className="mt-4 flex items-center justify-between">
+                  <span className="text-sm text-white/60">
+                    Gift card
+                  </span>
+
+                  <span className="text-sm text-green-400">
+                    -${appliedGiftCard.amountApplied.toFixed(2)}
+                  </span>
+                </div>
+              )}
+
               <div className="mt-4 flex items-center justify-between">
                 <span className="text-sm text-white/60">
                   Shipping
@@ -260,11 +444,11 @@ export default function CheckoutPage() {
               <div className="mt-6 border-t border-white/10 pt-6">
                 <div className="flex items-center justify-between">
                   <span className="font-serif text-xl">
-                    Total
+                    Merchandise Balance
                   </span>
 
                   <span className="font-serif text-xl">
-                    ${cartTotal.toFixed(2)}
+                    ${remainingBalance.toFixed(2)}
                   </span>
                 </div>
               </div>
@@ -280,7 +464,6 @@ export default function CheckoutPage() {
         </div>
       </section>
 
-      {/* STATEMENT */}
       <section className="border-t border-white/10">
         <div className="mx-auto max-w-4xl px-6 py-20 text-center">
           <p className="font-serif text-3xl sm:text-4xl">

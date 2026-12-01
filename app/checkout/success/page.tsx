@@ -44,7 +44,11 @@ export default async function CheckoutSuccessPage({
     console.error("Stripe session verification failed:", error);
   }
 
-  if (!session || session.payment_status !== "paid") {
+  const paymentConfirmed =
+    session?.payment_status === "paid" ||
+    session?.payment_status === "no_payment_required";
+
+  if (!session || !paymentConfirmed) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-black px-6 text-white">
         <div className="text-center">
@@ -52,7 +56,7 @@ export default async function CheckoutSuccessPage({
             Payment Not Confirmed
           </h1>
           <p className="mt-3 text-white/60">
-            We couldn't confirm your payment. Please contact us if you believe this is an error.
+            We couldn't confirm your order. Please contact us if you believe this is an error.
           </p>
           <Link
             href="/shop"
@@ -75,9 +79,13 @@ export default async function CheckoutSuccessPage({
     currency: session.currency ?? "usd",
   }).format((session.amount_total ?? 0) / 100);
 
+  const giftCardCoveredOrder =
+    session.payment_status === "no_payment_required";
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-black px-6 py-20 text-white">
-       <ClearCartOnSuccess />
+      <ClearCartOnSuccess />
+
       <div className="w-full max-w-xl text-center">
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border border-white/20">
           <CheckCircle2 size={40} strokeWidth={1.2} />
@@ -110,9 +118,18 @@ export default async function CheckoutSuccessPage({
           </div>
 
           <div className="mt-4 flex justify-between text-sm">
-            <span className="text-white/50">Total Paid</span>
+            <span className="text-white/50">
+              {giftCardCoveredOrder ? "Paid with Gift Card" : "Total Paid"}
+            </span>
             <span>{totalPaid}</span>
           </div>
+
+          {giftCardCoveredOrder && (
+            <p className="mt-4 text-xs leading-5 text-green-400">
+              Your gift card covered the entire merchandise balance.
+              No additional payment was required.
+            </p>
+          )}
         </div>
 
         <Link
