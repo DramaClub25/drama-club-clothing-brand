@@ -36,7 +36,7 @@ export const metadata: Metadata = {
 
   twitter: {
     card: "summary_large_image",
-    title: "@Drama Club Brand",
+    title: "Drama Club Brand",
     description: "New Pieces. Signature Style.",
     images: ["/blackLogo.JPG"],
   },
