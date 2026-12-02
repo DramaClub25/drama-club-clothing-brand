@@ -5,15 +5,6 @@ import "./globals.css";
 import { CartProvider } from "@/components/cart/CartContext";
 import UnderConstruction from "@/components/layout/UnderConstruction";
 
-// const geistSans = Geist({
-//   variable: "--font-geist-sans",
-//   subsets: ["latin"],
-// });
-
-// const geistMono = Geist_Mono({
-//   variable: "--font-geist-mono",
-//   subsets: ["latin"],
-// });
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.dramaclubbrand.com"),
