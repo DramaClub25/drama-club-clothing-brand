@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -10,6 +9,7 @@ type ProductOptionsProps = {
     name: string;
     price: number;
     image: string;
+    printful_variants?: Record<string, number>;
   };
   sizes: string[];
   colors: string[];
@@ -49,28 +49,39 @@ export default function ProductOptions({
     setQuantity((current) => Math.min(10, current + 1));
   };
 
-  const handleAddToCart = () => {
-    if (sizes.length > 0 && !selectedSize) return;
-    if (colors.length > 0 && !selectedColor) return;
+const handleAddToCart = () => {
+  if (sizes.length > 0 && !selectedSize) return;
+  if (colors.length > 0 && !selectedColor) return;
 
-    addToCart(
-      {
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.image,
-        ...(selectedSize ? { size: selectedSize } : {}),
-        ...(selectedColor ? { color: selectedColor } : {}),
-      },
-      quantity
-    );
+  console.log("Selected size:", selectedSize);
+console.log("Variant mapping:", product.printful_variants);
+console.log(
+  "Selected variant ID:",
+  product.printful_variants?.[selectedSize]
+);
 
-    setAdded(true);
+  addToCart(
+    {
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      variantId: selectedSize
+        ? product.printful_variants?.[selectedSize]
+        : undefined,
+      ...(selectedSize ? { size: selectedSize } : {}),
+      ...(selectedColor ? { color: selectedColor } : {}),
+    },
+    quantity
+  );
 
-    setTimeout(() => {
-      setAdded(false);
-    }, 2000);
-  };
+  setAdded(true);
+
+  setTimeout(() => {
+    setAdded(false);
+  }, 2000);
+};
+
 
   return (
     <>

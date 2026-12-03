@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -7,6 +6,15 @@ import Image from "next/image";
 import { ShoppingBag, Gift, X } from "lucide-react";
 import { useCart } from "@/components/cart/CartContext";
 import Footer from "@/components/layout/Footer";
+
+type ShippingRate = {
+  id: string;
+  name: string;
+  rate: string;
+  currency: string;
+  minDeliveryDays?: number;
+  maxDeliveryDays?: number;
+};
 
 export default function CheckoutPage() {
   const { items, cartTotal } = useCart();
@@ -19,6 +27,21 @@ export default function CheckoutPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
+  const [shippingAddress, setShippingAddress] = useState({
+  address1: "",
+  city: "",
+  state_code: "PA",
+  zip: "",
+  country_code: "US",
+});
+
+const [shippingRates, setShippingRates] = useState<ShippingRate[]>([]);
+const [selectedShippingRate, setSelectedShippingRate] =
+  useState<ShippingRate | null>(null);
+
+const [isLoadingRates, setIsLoadingRates] = useState(false);
+const [shippingError, setShippingError] = useState("");
+
   const [giftCardCode, setGiftCardCode] = useState("");
   const [appliedGiftCard, setAppliedGiftCard] = useState<{
     code: string;
@@ -29,6 +52,50 @@ export default function CheckoutPage() {
   const [isApplying, setIsApplying] = useState(false);
   const [giftCardError, setGiftCardError] = useState("");
   const [giftCardMessage, setGiftCardMessage] = useState("");
+
+
+  const handleGetShippingRates = async () => {
+  setIsLoadingRates(true);
+  setShippingError("");
+  setShippingRates([]);
+  setSelectedShippingRate(null);
+
+  try {
+    const response = await fetch("/api/printful/shipping-rates", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        recipient: shippingAddress,
+        items: items.map((item) => ({
+          variant_id: item.variantId,
+          quantity: item.quantity,
+        })),
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Unable to calculate shipping.");
+    }
+
+    setShippingRates(data.rates || []);
+
+    if (!data.rates || data.rates.length === 0) {
+      setShippingError("No shipping options are available for this address.");
+    }
+  } catch (err) {
+    setShippingError(
+      err instanceof Error
+        ? err.message
+        : "Unable to calculate shipping."
+    );
+  } finally {
+    setIsLoadingRates(false);
+  }
+};
 
   const handleApplyGiftCard = async () => {
     const code = giftCardCode.trim().toUpperCase();
@@ -83,38 +150,40 @@ export default function CheckoutPage() {
     setGiftCardMessage("");
   };
 
-  const handleCheckout = async () => {
-    setIsLoading(true);
-    setError("");
+const handleCheckout = async () => {
+  setIsLoading(true);
+  setError("");
 
-    try {
-      const response = await fetch("/api/checkout", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          items,
-          giftCardCode: appliedGiftCard?.code ?? null,
-        }),
-      });
+  try {
+    const response = await fetch("/api/checkout", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        items,
+        giftCardCode: appliedGiftCard?.code ?? null,
+        shippingAddress,
+        shippingRateId: selectedShippingRate?.id ?? null,
+      }),
+    });
 
-      const data = await response.json();
+    const data = await response.json();
 
-      if (!response.ok || !data.url) {
-        throw new Error(data.error || "Unable to start checkout.");
-      }
-
-      window.location.href = data.url;
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Something went wrong. Please try again."
-      );
-      setIsLoading(false);
+    if (!response.ok || !data.url) {
+      throw new Error(data.error || "Unable to start checkout.");
     }
-  };
+
+    window.location.href = data.url;
+  } catch (err) {
+    setError(
+      err instanceof Error
+        ? err.message
+        : "Something went wrong. Please try again."
+    );
+    setIsLoading(false);
+  }
+};
 
   const remainingBalance = appliedGiftCard
     ? Math.max(0, cartTotal - appliedGiftCard.amountApplied)
@@ -221,6 +290,144 @@ export default function CheckoutPage() {
                 powered by Stripe to enter your contact information
                 and shipping address and complete your purchase.
               </p>
+
+              {/* SHIPPING ADDRESS */}
+              <div className="mt-8 border border-white/10 p-5">
+                <h3 className="text-sm uppercase tracking-[0.15em]">
+                  Shipping Address
+                </h3>
+
+                <div className="mt-5 space-y-4">
+                  <input
+                    type="text"
+                    value={shippingAddress.address1}
+                    onChange={(event) => {
+                      setShippingAddress({
+                        ...shippingAddress,
+                        address1: event.target.value,
+                      });
+
+                      setShippingRates([]);
+                      setSelectedShippingRate(null);
+                      setShippingError("");
+                    }}
+                    placeholder="Street Address"
+                    autoComplete="address-line1"
+                    className="w-full border border-white/20 bg-transparent px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-white"
+                  />
+
+                  <input
+                    type="text"
+                    value={shippingAddress.city}
+                    onChange={(event) => {
+                      setShippingAddress({
+                        ...shippingAddress,
+                        city: event.target.value,
+                      });
+
+                      setShippingRates([]);
+                      setSelectedShippingRate(null);
+                      setShippingError("");
+                    }}
+                    placeholder="City"
+                    autoComplete="address-level2"
+                    className="w-full border border-white/20 bg-transparent px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-white"
+                  />
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <input
+                      type="text"
+                      value={shippingAddress.state_code}
+                      onChange={(event) => {
+                        setShippingAddress({
+                          ...shippingAddress,
+                          state_code: event.target.value,
+                        });
+
+                        setShippingRates([]);
+                        setSelectedShippingRate(null);
+                        setShippingError("");
+                      }}
+                      placeholder="State"
+                      autoComplete="address-level1"
+                      maxLength={2}
+                      className="w-full border border-white/20 bg-transparent px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-white"
+                    />
+
+                    <input
+                      type="text"
+                      value={shippingAddress.zip}
+                      onChange={(event) => {
+                        setShippingAddress({
+                          ...shippingAddress,
+                          zip: event.target.value,
+                        });
+
+                        setShippingRates([]);
+                        setSelectedShippingRate(null);
+                        setShippingError("");
+                      }}
+                      placeholder="ZIP Code"
+                      autoComplete="postal-code"
+                      className="w-full border border-white/20 bg-transparent px-4 py-3 text-sm text-white outline-none placeholder:text-white/30 focus:border-white"
+                    />
+                  </div>
+
+
+                    <button
+                      type="button"
+                      onClick={handleGetShippingRates}
+                      disabled={
+                        isLoadingRates ||
+                        !shippingAddress.address1.trim() ||
+                        !shippingAddress.city.trim() ||
+                        !shippingAddress.state_code.trim() ||
+                        !shippingAddress.zip.trim()
+                      }
+                      className="w-full border border-white px-6 py-4 text-xs font-medium uppercase tracking-[0.15em] transition hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {isLoadingRates ? "Calculating Shipping..." : "Calculate Shipping"}
+                    </button>
+
+                    {shippingError && (
+                      <p className="text-sm text-red-400">{shippingError}</p>
+                    )}
+
+                    {shippingRates.length > 0 && (
+                      <div className="space-y-3">
+                        {shippingRates.map((rate) => (
+                          <label
+                            key={rate.id}
+                            className="flex cursor-pointer items-center justify-between gap-4 border border-white/20 p-4"
+                          >
+                            <div className="flex items-center gap-3">
+                              <input
+                                type="radio"
+                                name="shippingRate"
+                                checked={selectedShippingRate?.id === rate.id}
+                                onChange={() => setSelectedShippingRate(rate)}
+                              />
+
+                              <div>
+                                <p className="text-sm">{rate.name.trim()}</p>
+                                {rate.minDeliveryDays && rate.maxDeliveryDays && (
+                                  <p className="mt-1 text-xs text-white/40">
+                                    Estimated {rate.minDeliveryDays}–
+                                    {rate.maxDeliveryDays} business days
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+
+                            <span className="text-sm">
+                              ${Number(rate.rate).toFixed(2)}
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
 
               {/* GIFT CARD */}
               <div className="mt-8 border border-white/10 p-5">
@@ -333,16 +540,16 @@ export default function CheckoutPage() {
                   </p>
                 </div>
 
-                <p className="mt-3 text-xs leading-6 text-white/40">
-                  Your shipping details will be collected during the
-                  secure payment process.
-                </p>
+              <p className="mt-3 text-xs leading-6 text-white/40">
+                Your shipping address is entered above. Contact information
+                and payment will be completed securely with Stripe.
+              </p>
               </div>
 
               <button
                 type="button"
                 onClick={handleCheckout}
-                disabled={isLoading}
+                disabled={isLoading || !selectedShippingRate}
                 className="mt-8 w-full bg-white px-8 py-5 text-sm font-medium uppercase tracking-[0.2em] text-black transition hover:bg-white/80 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isLoading
@@ -436,9 +643,11 @@ export default function CheckoutPage() {
                   Shipping
                 </span>
 
-                <span className="text-xs uppercase tracking-[0.1em] text-white/40">
-                  Calculated later
-                </span>
+            <span className="text-sm">
+              {selectedShippingRate
+                ? `$${Number(selectedShippingRate.rate).toFixed(2)}`
+                : "Select shipping above"}
+            </span>
               </div>
 
               <div className="mt-6 border-t border-white/10 pt-6">

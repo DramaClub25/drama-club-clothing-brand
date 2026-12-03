@@ -19,6 +19,7 @@ export type CartItem = {
   size?: string;
   color?: string;
   quantity: number;
+  variantId?: number;
 };
 
 type CartContextType = {
@@ -84,6 +85,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           cartItem.color === item.color
             ? {
                 ...cartItem,
+                variantId: item.variantId ?? cartItem.variantId,
                 quantity: cartItem.quantity + quantity,
               }
             : cartItem

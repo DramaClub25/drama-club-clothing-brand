@@ -17,6 +17,7 @@ type ProductConfiguratorProps = {
     name: string;
     price: number;
     image: string;
+    printful_variants?: Record<string, number>;
   };
   category: string;
   description: string;

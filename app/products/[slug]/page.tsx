@@ -10,6 +10,10 @@ type ProductImage = {
   color?: string;
 };
 
+type ProductWithPrintfulVariants = {
+  printful_variants?: Record<string, number>;
+};
+
 export default async function ProductPage({
   params,
 }: {
@@ -28,6 +32,11 @@ export default async function ProductPage({
   if (error) {
     console.error("Product fetch error:", error);
   }
+
+  console.log(
+    "Supabase Printful variants:",
+    product?.printful_variants
+  );
 
   if (!product) {
     return (
@@ -51,6 +60,10 @@ export default async function ProductPage({
       </main>
     );
   }
+
+  const printfulVariants = (
+    product as unknown as ProductWithPrintfulVariants
+  ).printful_variants;
 
   const galleryImages: ProductImage[] =
     Array.isArray(product.images) && product.images.length > 0
@@ -91,6 +104,7 @@ export default async function ProductPage({
             name: product.name,
             price: Number(product.price),
             image: product.image || galleryImages[0]?.src || "",
+            printful_variants: printfulVariants,
           }}
           category={product.category}
           description={

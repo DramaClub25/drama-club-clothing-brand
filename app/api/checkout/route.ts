@@ -26,11 +26,33 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { items, giftCardCode } = await request.json();
+    const {
+      items,
+      giftCardCode,
+      shippingAddress,
+      shippingRateId,
+    } = await request.json();
 
     if (!Array.isArray(items) || items.length === 0) {
+  return NextResponse.json(
+    { error: "Your cart is empty." },
+    { status: 400 }
+  );
+}
+
+    if (
+      !shippingAddress ||
+      typeof shippingAddress !== "object" ||
+      !shippingAddress.address1 ||
+      !shippingAddress.city ||
+      !shippingAddress.state_code ||
+      !shippingAddress.zip ||
+      shippingAddress.country_code !== "US" ||
+      typeof shippingRateId !== "string" ||
+      !shippingRateId
+    ) {
       return NextResponse.json(
-        { error: "Your cart is empty." },
+        { error: "Please provide a valid shipping address and shipping method." },
         { status: 400 }
       );
     }
@@ -52,7 +74,7 @@ export async function POST(request: Request) {
     // Retrieve authoritative product information.
     const { data: products, error: productError } = await supabase
       .from("products")
-      .select("id, name, price, image, sizes, is_active")
+      .select("id, name, price, image, sizes, is_active, printful_variants")
       .in("id", productIds)
       .eq("is_active", true);
 
@@ -68,6 +90,11 @@ export async function POST(request: Request) {
       ])
     );
 
+    const printfulItems: {
+      variant_id: number;
+      quantity: number;
+    }[] = [];
+
     let subtotal = 0;
 
     const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] =
@@ -80,6 +107,29 @@ export async function POST(request: Request) {
           );
         }
 
+      const variants = product.printful_variants;
+      const selectedSize = String(item.size ?? "");
+
+      const expectedVariantId =
+        variants &&
+        typeof variants === "object" &&
+        !Array.isArray(variants)
+          ? Number(
+              (variants as Record<string, unknown>)[selectedSize]
+            )
+          : NaN;
+
+      if (
+        !selectedSize ||
+        !Number.isInteger(expectedVariantId) ||
+        expectedVariantId <= 0 ||
+        Number(item.variantId) !== expectedVariantId
+      ) {
+        throw new Error(
+          `Invalid Printful variant for product: ${product.name}`
+        );
+      }
+
         const quantity = Number(item.quantity);
 
         if (
@@ -89,6 +139,11 @@ export async function POST(request: Request) {
         ) {
           throw new Error("Invalid product quantity.");
         }
+
+        printfulItems.push({
+          variant_id: expectedVariantId,
+          quantity,
+        });
 
         const sizes = Array.isArray(product.sizes)
           ? product.sizes
@@ -130,6 +185,67 @@ export async function POST(request: Request) {
           },
         };
       });
+
+      // Verify the selected shipping rate directly with Printful.
+const printfulResponse = await fetch(
+  "https://api.printful.com/shipping/rates",
+  {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.PRINTFUL_API_TOKEN}`,
+      "X-PF-Store-Id": "6540743",
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      recipient: {
+        address1: shippingAddress.address1,
+        city: shippingAddress.city,
+        state_code: shippingAddress.state_code,
+        country_code: "US",
+        zip: shippingAddress.zip,
+      },
+      items: printfulItems,
+      currency: "USD",
+      locale: "en_US",
+    }),
+  }
+);
+
+      const printfulData = await printfulResponse.json();
+
+      if (!printfulResponse.ok) {
+        console.error(
+          "Printful shipping verification error:",
+          printfulData
+        );
+        throw new Error("Unable to verify shipping with Printful.");
+      }
+
+      const printfulRates = Array.isArray(printfulData.result)
+        ? printfulData.result
+        : [];
+
+      const selectedShippingRate = printfulRates.find(
+        (rate: { id: string }) =>
+          String(rate.id) === shippingRateId
+      );
+
+      if (!selectedShippingRate) {
+        throw new Error(
+          "The selected shipping method is no longer available. Please select another."
+        );
+      }
+
+      const shippingAmount = Math.round(
+        Number(selectedShippingRate.rate) * 100
+      );
+
+      if (
+        !Number.isFinite(shippingAmount) ||
+        shippingAmount < 0
+      ) {
+        throw new Error("Invalid shipping price from Printful.");
+      }
 
     let amountApplied = 0;
     let discountId: string | null = null;
@@ -222,6 +338,35 @@ export async function POST(request: Request) {
     const session = await stripe.checkout.sessions.create({
       mode: "payment",
       line_items: lineItems,
+
+      shipping_options: [
+        {
+          shipping_rate_data: {
+            type: "fixed_amount",
+            fixed_amount: {
+              amount: shippingAmount,
+              currency: "usd",
+            },
+            display_name: selectedShippingRate.name || "Shipping",
+            ...(Number(selectedShippingRate.minDeliveryDays) > 0 &&
+              Number(selectedShippingRate.maxDeliveryDays) >=
+                Number(selectedShippingRate.minDeliveryDays)
+              ? {
+                  delivery_estimate: {
+                    minimum: {
+                      unit: "business_day" as const,
+                      value: Number(selectedShippingRate.minDeliveryDays),
+                    },
+                    maximum: {
+                      unit: "business_day" as const,
+                      value: Number(selectedShippingRate.maxDeliveryDays),
+                    },
+                  },
+                }
+              : {}),
+          },
+        },
+      ],
 
       ...(discountId
         ? {
