@@ -25,6 +25,7 @@ export default function StoryPage() {
         </div>
       </section>
 
+
       {/* STORY INTRO */}
       <section className="border-t border-white/10 px-6 py-24 md:py-32">
         <div className="mx-auto max-w-4xl">
@@ -38,47 +39,7 @@ export default function StoryPage() {
             <span className="text-white/50">We wear ours.</span>
           </h2>
 
-                {/* FAMILY CREST */}
-      <section className="border-t border-white/10 px-6 py-24 md:py-32">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-20">
-            {/* Section Heading */}
-            <div>
-              <p className="mb-6 text-xs uppercase tracking-[0.4em] text-white/40">
-                The Family Crest
-              </p>
-
-              <h2 className="font-serif text-4xl leading-tight sm:text-5xl md:text-6xl">
-                The symbols.
-                <br />
-                <span className="text-white/50">The meaning.</span>
-                <br />
-                The legacy.
-              </h2>
-
-              <div className="mt-8 h-px w-20 bg-[#c8a84e]" />
-
-              <p className="mt-8 max-w-xl text-base leading-8 text-white/65">
-                Explore the elements that make up the Drama Club Brand
-                family crest and the meaning behind its design.
-              </p>
-            </div>
-{/* Family Crest Image */}
-<div className="relative aspect-[3/2] w-full overflow-hidden bg-white lg:scale-110">
-  <Image
-    src="/images/story/Drama Club Brand Family Crest Breakdown 2.0.png"
-    alt="Drama Club Brand family crest breakdown"
-    fill
-    sizes="(max-width: 1024px) 100vw, 60vw"
-    className="object-contain"
-  />
-</div>
-          </div>
-        </div>
-      </section>
-
           <div className="mt-10 max-w-2xl space-y-6 text-base leading-8 text-white/65">
-
             {/* BRAND HISTORY */}
             <p>
               Drama Club Brand was created in 1997 as a response to a need
@@ -111,6 +72,47 @@ export default function StoryPage() {
           </div>
         </div>
       </section>
+
+      {/* FAMILY CREST */}
+      <section className="border-t border-white/10 px-6 py-24 md:py-32">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
+            {/* Section Heading */}
+            <div>
+              <p className="mb-6 text-xs uppercase tracking-[0.4em] text-white/40">
+                The Family Crest
+              </p>
+
+              <h2 className="font-serif text-4xl leading-tight sm:text-5xl md:text-6xl">
+                The symbols.
+                <br />
+                <span className="text-white/50">The meaning.</span>
+                <br />
+                The legacy.
+              </h2>
+
+              <div className="mt-8 h-px w-20 bg-[#c8a84e]" />
+
+              <p className="mt-8 max-w-xl text-base leading-8 text-white/65">
+                Explore the elements that make up the Drama Club Brand
+                family crest and the meaning behind its design.
+              </p>
+            </div>
+
+            {/* Family Crest Image */}
+            <div className="relative aspect-[3/2] w-full bg-white lg:aspect-[4/3] lg:min-h-[560px]">
+              <Image
+                src="/images/story/Drama Club Brand Family Crest Breakdown 2.0.png"
+                alt="Drama Club Brand family crest breakdown"
+                fill
+                sizes="(max-width: 1024px) 100vw, 65vw"
+                className="object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
 
       {/* BRAND VALUES */}
       <BrandValues />
