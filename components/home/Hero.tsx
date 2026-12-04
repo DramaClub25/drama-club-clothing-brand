@@ -1,6 +1,6 @@
-
 import Image from "next/image";
 import Link from "next/link";
+import ShippingAnnouncement from "./ShippingAnnouncement";
 
 export default function Hero() {
   return (
@@ -18,14 +18,22 @@ export default function Hero() {
 
       {/* Dark Cinematic Overlay */}
       <div className="absolute inset-0 bg-black/35" />
+      {/* Shipping Marquee - Under Header */}
+      <div className="absolute inset-x-0 top-10 z-20 flex justify-center px-5 pt-8">
+        <div className="w-full max-w-5xl">
+          <ShippingAnnouncement />
+        </div>
+      </div>
 
       {/* Bottom Fade */}
       <div className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+             
+      
 
       {/* Hero Content */}
       <div className="relative z-10 flex min-h-screen items-end justify-center px-5 pb-24 pt-24 text-center sm:pb-28 md:items-end md:pb-20">
         <div className="flex w-full max-w-5xl flex-col items-center">
-
+          
           {/* Headline */}
           <h1 className="font-serif text-5xl leading-none tracking-tight sm:text-6xl md:text-7xl lg:text-8xl">
             DRAMA CLUB

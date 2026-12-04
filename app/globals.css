@@ -24,3 +24,46 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.shipping-announcement {
+  width: calc(100% - 40px);
+  margin: 24px auto;
+  overflow: hidden;
+  background: #facc15;
+  color: #000;
+  padding: 12px 0;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.shipping-announcement__track {
+  display: flex;
+  width: max-content;
+  animation: shipping-marquee 28s linear infinite;
+}
+
+.shipping-announcement__group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 32px;
+  padding-right: 32px;
+}
+
+@keyframes shipping-marquee {
+  from {
+    transform: translateX(0);
+  }
+
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shipping-announcement__track {
+    animation: none;
+  }
+}
