@@ -406,6 +406,16 @@ const printfulOrderPayload =
       }
     : null;
 
+
+    console.log(
+  "Printful item mapping check:",
+  itemsWithPrintful.map((item) => ({
+    productId: item.product_id,
+    mappingStatus: item.printful_mapping_status,
+    variantId: item.printful_variant_id,
+  }))
+);
+
 // Temporary check: report readiness without logging customer data.
 console.log("Printful payload readiness:", {
   hasShippingAddress: Boolean(shippingAddress),
