@@ -125,6 +125,8 @@ export async function POST(request: Request) {
               metadata: {
                 product_id: String(product.id),
                 image: product.image || "",
+                size: item.size ?? "",
+                color: item.color ?? "",
               },
             },
           },
