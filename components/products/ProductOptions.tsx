@@ -1,7 +1,13 @@
+
 "use client";
 
 import { useState } from "react";
 import { useCart } from "@/components/cart/CartContext";
+
+type PrintfulVariant = {
+  variant_id: number;
+  sync_variant_id: number;
+};
 
 type ProductOptionsProps = {
   product: {
@@ -9,7 +15,7 @@ type ProductOptionsProps = {
     name: string;
     price: number;
     image: string;
-    printful_variants?: Record<string, number>;
+    printful_variants?: Record<string, Record<string, PrintfulVariant>>;
   };
   sizes: string[];
   colors: string[];
@@ -26,6 +32,7 @@ const colorSwatches: Record<string, string> = {
   Pink: "#E8A4B8",
   Gray: "#808080",
   "Royal Blue": "#2455A4",
+  "Black Heather": "#171717",
 };
 
 export default function ProductOptions({
@@ -49,39 +56,57 @@ export default function ProductOptions({
     setQuantity((current) => Math.min(10, current + 1));
   };
 
-const handleAddToCart = () => {
-  if (sizes.length > 0 && !selectedSize) return;
-  if (colors.length > 0 && !selectedColor) return;
+  const handleAddToCart = () => {
+    if (sizes.length > 0 && !selectedSize) return;
+    if (colors.length > 0 && !selectedColor) return;
 
-  console.log("Selected size:", selectedSize);
-console.log("Variant mapping:", product.printful_variants);
-console.log(
-  "Selected variant ID:",
-  product.printful_variants?.[selectedSize]
-);
+const variantsByColor = product.printful_variants ?? {};
 
-  addToCart(
-    {
-      id: product.id,
-      name: product.name,
-      price: product.price,
-      image: product.image,
-      variantId: selectedSize
-        ? product.printful_variants?.[selectedSize]
-        : undefined,
-      ...(selectedSize ? { size: selectedSize } : {}),
-      ...(selectedColor ? { color: selectedColor } : {}),
-    },
-    quantity
-  );
+const selectedColorVariants =
+  variantsByColor[selectedColor] ??
+  (Object.keys(variantsByColor).length === 1
+    ? Object.values(variantsByColor)[0]
+    : undefined);
 
-  setAdded(true);
+const variantId = selectedSize
+  ? selectedColorVariants?.[selectedSize]?.variant_id
+  : undefined;
 
-  setTimeout(() => {
-    setAdded(false);
-  }, 2000);
-};
+    console.log("Selected color:", selectedColor);
+    console.log("Selected size:", selectedSize);
+    console.log("Variant mapping:", product.printful_variants);
+    console.log("Selected variant ID:", variantId);
 
+    if (
+      sizes.length > 0 &&
+      colors.length > 0 &&
+      (!Number.isInteger(variantId) || Number(variantId) <= 0)
+    ) {
+      console.error(
+        "Missing or invalid Printful variant for selected color and size."
+      );
+      return;
+    }
+
+    addToCart(
+      {
+        id: product.id,
+        name: product.name,
+        price: product.price,
+        image: product.image,
+        ...(variantId ? { variantId: Number(variantId) } : {}),
+        ...(selectedSize ? { size: selectedSize } : {}),
+        ...(selectedColor ? { color: selectedColor } : {}),
+      },
+      quantity
+    );
+
+    setAdded(true);
+
+    setTimeout(() => {
+      setAdded(false);
+    }, 2000);
+  };
 
   return (
     <>
@@ -188,10 +213,10 @@ console.log(
         <div className="flex w-fit items-center border border-white/20">
           <button
             type="button"
-            onClick={handleDecrease}
-            disabled={quantity <= 1}
+            onClick={handleIncrease}
+            aria-label="Increase quantity"
             className="px-5 py-3 text-lg text-white/60 transition hover:text-white disabled:opacity-30"
-            aria-label="Decrease quantity"
+            disabled={quantity >= 10}
           >
             −
           </button>
@@ -202,10 +227,10 @@ console.log(
 
           <button
             type="button"
-            onClick={handleIncrease}
-            disabled={quantity >= 10}
+            onClick={handleDecrease}
+            aria-label="Decrease quantity"
             className="px-5 py-3 text-lg text-white/60 transition hover:text-white disabled:opacity-30"
-            aria-label="Increase quantity"
+            disabled={quantity <= 1}
           >
             +
           </button>
@@ -220,7 +245,7 @@ console.log(
           (sizes.length > 0 && !selectedSize) ||
           (colors.length > 0 && !selectedColor)
         }
-        className="mt-8 w-full bg-white px-8 py-5 text-sm font-medium uppercase tracking-[0.2em] text-black transition hover:bg-white/80 disabled:cursor-not-allowed disabled:bg-white/30 disabled:text-white/50"
+          className="mt-8 w-full bg-white px-8 py-5 text-sm font-medium uppercase tracking-[0.2em] text-black transition hover:bg-white/80 disabled:cursor-not-allowed disabled:bg-white/30 disabled:text-white/50"
       >
         {added
           ? "Added to Cart ✓"
@@ -229,7 +254,7 @@ console.log(
             : colors.length > 0 && !selectedColor
               ? "Select a Color"
               : "Add to Cart"}
-      </button>
+            </button>
     </>
   );
 }
