@@ -107,28 +107,53 @@ export async function POST(request: Request) {
           );
         }
 
-      const variants = product.printful_variants;
-      const selectedSize = String(item.size ?? "");
+const variants = product.printful_variants;
+const selectedSize = String(item.size ?? "");
+const selectedColor = String(item.color ?? "");
 
-      const expectedVariantId =
-        variants &&
-        typeof variants === "object" &&
-        !Array.isArray(variants)
-          ? Number(
-              (variants as Record<string, unknown>)[selectedSize]
-            )
-          : NaN;
+let expectedVariantId = NaN;
+
+if (
+  variants &&
+  typeof variants === "object" &&
+  !Array.isArray(variants)
+) {
+  const variantsRecord = variants as Record<string, unknown>;
+
+  // Support the old flat mapping: { "M": 12345 }
+  const flatVariant = Number(variantsRecord[selectedSize]);
+
+  if (Number.isInteger(flatVariant) && flatVariant > 0) {
+    expectedVariantId = flatVariant;
+  } else {
+    // Support the new nested mapping: { color: { size: { variant_id } } }
+    const colorMapping =
+      variantsRecord[selectedColor] ??
+      (Object.keys(variantsRecord).length === 1
+        ? Object.values(variantsRecord)[0]
+        : undefined);
+
+    if (
+      colorMapping &&
+      typeof colorMapping === "object" &&
+      !Array.isArray(colorMapping)
+    ) {
+      const sizeMapping = (colorMapping as Record<string, unknown>)[
+        selectedSize
+      ];
 
       if (
-        !selectedSize ||
-        !Number.isInteger(expectedVariantId) ||
-        expectedVariantId <= 0 ||
-        Number(item.variantId) !== expectedVariantId
+        sizeMapping &&
+        typeof sizeMapping === "object" &&
+        !Array.isArray(sizeMapping)
       ) {
-        throw new Error(
-          `Invalid Printful variant for product: ${product.name}`
+        expectedVariantId = Number(
+          (sizeMapping as Record<string, unknown>).variant_id
         );
       }
+    }
+  }
+}
 
         const quantity = Number(item.quantity);
 
