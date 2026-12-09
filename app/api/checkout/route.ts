@@ -204,6 +204,9 @@ if (
                 : undefined,
               metadata: {
                 product_id: String(product.id),
+                variant_id: String(expectedVariantId),
+                size: String(item.size ?? ""),
+                color: String(item.color ?? ""),
                 image: product.image || "",
               },
             },

@@ -118,7 +118,20 @@ export async function POST(request: Request) {
           ? product.metadata.image ?? null
           : null;
 
+      const metadata =
+        typeof product === "object" &&
+        product !== null &&
+        "metadata" in product
+          ? product.metadata
+          : {};
+
       return {
+        productId: metadata.product_id ?? null,
+        variantId: metadata.variant_id
+          ? Number(metadata.variant_id)
+          : null,
+        size: metadata.size ?? null,
+        color: metadata.color ?? null,
         name: item.description ?? "Store item",
         quantity: item.quantity ?? 1,
         amount_total: item.amount_total ?? 0,
