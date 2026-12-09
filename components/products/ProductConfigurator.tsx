@@ -17,8 +17,16 @@ type ProductConfiguratorProps = {
     name: string;
     price: number;
     image: string;
-    printful_variants?: Record<string, number>;
-  };
+printful_variants?: Record<
+  string,
+  Record<
+    string,
+    {
+      variant_id: number;
+      sync_variant_id: number;
+    }
+  >
+>;  };
   category: string;
   description: string;
   images: ProductImage[];
