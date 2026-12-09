@@ -114,14 +114,13 @@ let query = supabase
   .from("products")
   .select(
     "id, name, slug, description, price, image, images, category, sizes, collection_slugs"
-  );
+  )
+  .eq("is_active", true);
 
 if (slug === "joe-gans") {
   query = query.contains("collection_slugs", ["joe-gans"]);
 } else {
-  query = query
-    .eq("category", collection.category)
-    .eq("is_active", true);
+  query = query.eq("category", collection.category);
 }
 
 const { data: databaseProducts, error } = await query.order(

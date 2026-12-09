@@ -82,6 +82,7 @@ type CollectionProduct = {
   name: string;
   image: string | null;
   category: string;
+  collection_slugs: string[] | null;
 };
 
 export default async function CollectionsPage() {
@@ -89,7 +90,7 @@ export default async function CollectionsPage() {
 
   const { data: products, error } = await supabase
     .from("products")
-    .select("id, name, image, category")
+    .select("id, name, image, category, collection_slugs")
     .eq("is_active", true)
     .order("created_at", { ascending: false });
 
@@ -146,9 +147,13 @@ export default async function CollectionsPage() {
 
         <div className="grid grid-cols-1 gap-x-5 gap-y-16 sm:grid-cols-2 lg:grid-cols-3">
           {collections.map((collection) => {
-            const collectionProducts = activeProducts.filter(
-              (product) => product.category === collection.category
-            );
+          const collectionProducts = activeProducts.filter((product) => {
+            if (collection.slug === "joe-gans") {
+              return product.collection_slugs?.includes("joe-gans");
+            }
+
+              return product.category === collection.category;
+            });
 
             const featuredProduct = collectionProducts.find(
               (product) => product.image
