@@ -11,7 +11,16 @@ type ProductImage = {
 };
 
 type ProductWithPrintfulVariants = {
-  printful_variants?: Record<string, number>;
+  printful_variants?: Record<
+    string,
+    Record<
+      string,
+      {
+        variant_id: number;
+        sync_variant_id: number;
+      }
+    >
+  >;
 };
 
 export default async function ProductPage({
