@@ -34,6 +34,13 @@ const collections = [
       "Outerwear designed to make a statement from the street to the clubhouse.",
   },
   {
+  slug: "joe-gans",
+  name: "Joe Gans",
+  category: "Joe Gans",
+  description:
+    "A commemorative collection honoring Joe Gans, a pioneering champion whose legacy extends beyond the boxing ring.",
+},
+  {
     slug: "shirts",
     name: "Shirts",
     category: "Shirts",

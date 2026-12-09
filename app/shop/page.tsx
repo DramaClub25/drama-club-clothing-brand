@@ -11,6 +11,7 @@ const categories = [
   { name: "T-Shirts", href: "/collections/t-shirts" },
   { name: "Hoodies", href: "/collections/hoodies" },
   { name: "Jackets", href: "/collections/jackets" },
+  { name: "Joe Gans", href: "/collections/joe-gans" },
   { name: "Bottoms", href: "/collections/bottoms" },
   { name: "Shirts", href: "/collections/shirts" },
   { name: "Femme", href: "/collections/femme" },
