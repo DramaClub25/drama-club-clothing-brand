@@ -305,7 +305,14 @@ export async function POST(request: Request) {
         mapping !== null &&
         !Array.isArray(mapping);
 
-      const color = item.color?.trim() ?? "";
+     const colorKeys = mappingIsObject
+        ? Object.keys(mapping as Record<string, unknown>)
+        : [];
+
+      const color =
+        item.color?.trim() ||
+        (colorKeys.length === 1 ? colorKeys[0] : "");
+
       const size = item.size?.trim() ?? "";
 
       let rawVariantId: unknown = null;
