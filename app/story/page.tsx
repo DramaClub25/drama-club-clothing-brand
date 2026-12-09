@@ -73,46 +73,6 @@ export default function StoryPage() {
         </div>
       </section>
 
-      {/* FAMILY CREST */}
-      <section className="border-t border-white/10 px-6 py-24 md:py-32">
-        <div className="mx-auto max-w-7xl">
-          <div className="grid items-center gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:gap-16">
-            {/* Section Heading */}
-            <div>
-              <p className="mb-6 text-xs uppercase tracking-[0.4em] text-white/40">
-                The Family Crest
-              </p>
-
-              <h2 className="font-serif text-4xl leading-tight sm:text-5xl md:text-6xl">
-                The symbols.
-                <br />
-                <span className="text-white/50">The meaning.</span>
-                <br />
-                The legacy.
-              </h2>
-
-              <div className="mt-8 h-px w-20 bg-[#c8a84e]" />
-
-              <p className="mt-8 max-w-xl text-base leading-8 text-white/65">
-                Explore the elements that make up the Drama Club Brand
-                family crest and the meaning behind its design.
-              </p>
-            </div>
-
-            {/* Family Crest Image */}
-            <div className="relative aspect-[3/2] w-full bg-white lg:aspect-[4/3] lg:min-h-[560px]">
-              <Image
-                src="/images/story/Drama Club Brand Family Crest Breakdown 2.0.png"
-                alt="Drama Club Brand family crest breakdown"
-                fill
-                sizes="(max-width: 1024px) 100vw, 65vw"
-                className="object-contain"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
 
       {/* BRAND VALUES */}
       <BrandValues />
@@ -140,6 +100,86 @@ export default function StoryPage() {
             succinctly describes the brand's limitless boundaries and
             captures the essence of the mission!
           </p>
+        </div>
+      </section>
+
+            {/* FAMILY CREST */}
+      <section className="border-t border-white/10 px-6 py-24 md:py-32">
+        <div className="mx-auto max-w-7xl">
+          {/* Section Heading */}
+          <div className="mb-16 max-w-4xl">
+            <p className="mb-6 text-xs uppercase tracking-[0.4em] text-white/40">
+              The Family Crest
+            </p>
+
+            <h2 className="font-serif text-4xl leading-tight sm:text-5xl md:text-6xl">
+              The symbols.
+              <br />
+              <span className="text-white/50">The meaning.</span>
+              <br />
+              The legacy.
+            </h2>
+
+            <div className="mt-8 h-px w-20 bg-[#c8a84e]" />
+
+            <p className="mt-8 max-w-2xl text-base leading-8 text-white/65">
+              Every family should have a family crest. This is ours.
+              Also known as a Coat of Arms, the Drama Club Brand Family
+              Crest is a symbol that distinguishes the brand from all others.
+              Each section communicates to the world what the family is about.
+            </p>
+          </div>
+
+          {/* Family Crest Image */}
+          <div className="relative mx-auto aspect-[3/2] w-full max-w-5xl bg-white lg:aspect-[4/3] lg:min-h-[560px]">
+            <Image
+              src="/images/story/Drama Club Brand Family Crest Breakdown 2.0.png"
+              alt="Drama Club Brand family crest with labeled symbols and their meanings"
+              fill
+              sizes="(max-width: 1024px) 100vw, 80vw"
+              className="object-contain"
+            />
+          </div>
+
+          {/* Family Crest Description */}
+          <div className="mx-auto mt-16 grid max-w-5xl gap-10 md:grid-cols-2 md:gap-16">
+            <div>
+              <p className="mb-4 text-xs uppercase tracking-[0.3em] text-white/40">
+                The Shield
+              </p>
+
+              <h3 className="font-serif text-3xl leading-tight sm:text-4xl">
+                A symbol of culture and conviction.
+              </h3>
+            </div>
+
+            <div className="space-y-6 text-base leading-8 text-white/65">
+              <p>
+                The shield features a broken gun, standing for anti-gun
+                violence; a turntable and crossed microphones for classic
+                hip hop culture; and, of course, the club symbol.
+              </p>
+
+              <p>
+                Other sections of the family crest feature the supporters
+                on each side. In our case, they are two hyenas,
+                representing ferocity and loyalty.
+              </p>
+
+              <p>
+                The banner features the brand's motto:
+                <span className="text-white">
+                  {" "}Drama Club Plays on the Stage of Life!
+                </span>
+              </p>
+
+              <p>
+                The Drama Club Brand Family Crest is featured on several
+                items in the store. Check it out, join the club, and
+                represent the family!
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
