@@ -189,6 +189,12 @@ const handleCheckout = async () => {
     ? Math.max(0, cartTotal - appliedGiftCard.amountApplied)
     : cartTotal;
 
+  const shippingAmount = selectedShippingRate
+    ? Number(selectedShippingRate.rate)
+    : 0;
+
+  const totalDue = remainingBalance + shippingAmount;
+
   if (items.length === 0) {
     return (
       <main className="min-h-screen bg-black text-white">
@@ -646,18 +652,20 @@ const handleCheckout = async () => {
             <span className="text-sm">
               {selectedShippingRate
                 ? `$${Number(selectedShippingRate.rate).toFixed(2)}`
-                : "Select shipping above"}
+                : ""}
             </span>
               </div>
 
               <div className="mt-6 border-t border-white/10 pt-6">
                 <div className="flex items-center justify-between">
                   <span className="font-serif text-xl">
-                    Merchandise Balance
+                      Total Due
                   </span>
 
                   <span className="font-serif text-xl">
-                    ${remainingBalance.toFixed(2)}
+                    {selectedShippingRate
+                      ? `$${totalDue.toFixed(2)}`
+                      : ""}
                   </span>
                 </div>
               </div>
