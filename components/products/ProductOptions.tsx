@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -9,13 +8,26 @@ type PrintfulVariant = {
   sync_variant_id: number;
 };
 
+type UnavailableVariant = {
+  variant_id?: number;
+  status?: string;
+  reason?: string;
+};
+
 type ProductOptionsProps = {
   product: {
     id: string;
     name: string;
     price: number;
     image: string;
-    printful_variants?: Record<string, Record<string, PrintfulVariant>>;
+    printful_variants?: Record<
+      string,
+      Record<string, PrintfulVariant>
+    >;
+    unavailable_variants?: Record<
+      string,
+      Record<string, UnavailableVariant>
+    >;
   };
   sizes: string[];
   colors: string[];
@@ -48,6 +60,57 @@ export default function ProductOptions({
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
 
+  const variantsByColor = product.printful_variants ?? {};
+  const unavailableByColor = product.unavailable_variants ?? {};
+
+  const selectedColorVariants =
+    variantsByColor[selectedColor] ??
+    (Object.keys(variantsByColor).length === 1
+      ? Object.values(variantsByColor)[0]
+      : undefined);
+
+  const selectedColorUnavailable =
+    unavailableByColor[selectedColor] ??
+    ((colors.length === 1 && selectedColor === colors[0]) ||
+    (colors.length === 0 &&
+      Object.keys(unavailableByColor).length === 1)
+      ? Object.values(unavailableByColor)[0]
+      : undefined);
+
+  const isSizeUnavailable = (size: string) => {
+    const unavailable = selectedColorUnavailable?.[size];
+
+    return Boolean(
+      unavailable &&
+      unavailable.status !== "available"
+    );
+  };
+
+  const isColorUnavailable = (color: string) => {
+    if (sizes.length === 0) return false;
+
+  const unavailable =
+    unavailableByColor[color] ??
+    ((colors.length === 1 && color === colors[0]) ||
+    (colors.length === 0 &&
+      Object.keys(unavailableByColor).length === 1)
+      ? Object.values(unavailableByColor)[0]
+      : undefined);
+
+    return sizes.every((size) => {
+      const entry = unavailable?.[size];
+
+      return Boolean(
+        entry && entry.status !== "available"
+      );
+    });
+  };
+
+  const handleColorChange = (color: string) => {
+    setSelectedSize("");
+    onColorChange(color);
+  };
+
   const handleDecrease = () => {
     setQuantity((current) => Math.max(1, current - 1));
   };
@@ -60,30 +123,21 @@ export default function ProductOptions({
     if (sizes.length > 0 && !selectedSize) return;
     if (colors.length > 0 && !selectedColor) return;
 
-const variantsByColor = product.printful_variants ?? {};
+    if (selectedSize && isSizeUnavailable(selectedSize)) {
+      console.error("This variant is currently unavailable.");
+      return;
+    }
 
-const selectedColorVariants =
-  variantsByColor[selectedColor] ??
-  (Object.keys(variantsByColor).length === 1
-    ? Object.values(variantsByColor)[0]
-    : undefined);
-
-const variantId = selectedSize
-  ? selectedColorVariants?.[selectedSize]?.variant_id
-  : undefined;
-
-    console.log("Selected color:", selectedColor);
-    console.log("Selected size:", selectedSize);
-    console.log("Variant mapping:", product.printful_variants);
-    console.log("Selected variant ID:", variantId);
+    const variantId = selectedSize
+      ? selectedColorVariants?.[selectedSize]?.variant_id
+      : undefined;
 
     if (
       sizes.length > 0 &&
-      colors.length > 0 &&
       (!Number.isInteger(variantId) || Number(variantId) <= 0)
     ) {
       console.error(
-        "Missing or invalid Printful variant for selected color and size."
+        "Missing or invalid Printful variant for selected size/color."
       );
       return;
     }
@@ -108,6 +162,9 @@ const variantId = selectedSize
     }, 2000);
   };
 
+  const selectedUnavailable =
+    Boolean(selectedSize) && isSizeUnavailable(selectedSize);
+
   return (
     <>
       {/* COLOR */}
@@ -126,16 +183,18 @@ const variantId = selectedSize
           <div className="flex flex-wrap gap-5">
             {colors.map((color) => {
               const isSelected = selectedColor === color;
+              const isUnavailable = isColorUnavailable(color);
               const swatch = colorSwatches[color] || "#808080";
 
               return (
                 <button
                   key={color}
                   type="button"
-                  onClick={() => onColorChange(color)}
+                  onClick={() => handleColorChange(color)}
+                  disabled={isUnavailable}
                   aria-label={`Select ${color}`}
                   aria-pressed={isSelected}
-                  className="flex flex-col items-center gap-2"
+                  className="flex flex-col items-center gap-2 disabled:cursor-not-allowed disabled:opacity-30"
                 >
                   <span
                     className={`flex h-10 w-10 items-center justify-center rounded-full border-2 transition ${
@@ -160,6 +219,7 @@ const variantId = selectedSize
 
                   <span className="text-xs text-white/60">
                     {color}
+                    {isUnavailable ? " (Sold Out)" : ""}
                   </span>
                 </button>
               );
@@ -185,22 +245,39 @@ const variantId = selectedSize
           </div>
 
           <div className="grid grid-cols-4 gap-2">
-            {sizes.map((size) => (
-              <button
-                key={size}
-                type="button"
-                onClick={() => setSelectedSize(size)}
-                aria-pressed={selectedSize === size}
-                className={`border py-4 text-sm transition ${
-                  selectedSize === size
-                    ? "border-white bg-white text-black"
-                    : "border-white/20 text-white hover:border-white"
-                }`}
-              >
-                {size}
-              </button>
-            ))}
+            {sizes.map((size) => {
+              const unavailable = isSizeUnavailable(size);
+              const isSelected = selectedSize === size;
+
+              return (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => setSelectedSize(size)}
+                  disabled={unavailable}
+                  aria-pressed={isSelected}
+                  aria-label={
+                    unavailable
+                      ? `${size}, currently unavailable`
+                      : `Select size ${size}`
+                  }
+                  className={`border py-4 text-sm transition disabled:cursor-not-allowed disabled:border-white/10 disabled:bg-white/5 disabled:text-white/25 disabled:line-through ${
+                    isSelected
+                      ? "border-white bg-white text-black"
+                      : "border-white/20 text-white hover:border-white"
+                  }`}
+                >
+                  {size}
+                </button>
+              );
+            })}
           </div>
+
+          {sizes.some(isSizeUnavailable) && (
+            <p className="mt-3 text-xs text-white/50">
+              Some sizes are currently unavailable.
+            </p>
+          )}
         </div>
       )}
 
@@ -213,10 +290,10 @@ const variantId = selectedSize
         <div className="flex w-fit items-center border border-white/20">
           <button
             type="button"
-            onClick={handleIncrease}
-            aria-label="Increase quantity"
+            onClick={handleDecrease}
+            aria-label="Decrease quantity"
             className="px-5 py-3 text-lg text-white/60 transition hover:text-white disabled:opacity-30"
-            disabled={quantity >= 10}
+            disabled={quantity <= 1}
           >
             −
           </button>
@@ -227,10 +304,10 @@ const variantId = selectedSize
 
           <button
             type="button"
-            onClick={handleDecrease}
-            aria-label="Decrease quantity"
+            onClick={handleIncrease}
+            aria-label="Increase quantity"
             className="px-5 py-3 text-lg text-white/60 transition hover:text-white disabled:opacity-30"
-            disabled={quantity <= 1}
+            disabled={quantity >= 10}
           >
             +
           </button>
@@ -243,18 +320,21 @@ const variantId = selectedSize
         onClick={handleAddToCart}
         disabled={
           (sizes.length > 0 && !selectedSize) ||
-          (colors.length > 0 && !selectedColor)
+          (colors.length > 0 && !selectedColor) ||
+          selectedUnavailable
         }
-          className="mt-8 w-full bg-white px-8 py-5 text-sm font-medium uppercase tracking-[0.2em] text-black transition hover:bg-white/80 disabled:cursor-not-allowed disabled:bg-white/30 disabled:text-white/50"
+        className="mt-8 w-full bg-white px-8 py-5 text-sm font-medium uppercase tracking-[0.2em] text-black transition hover:bg-white/80 disabled:cursor-not-allowed disabled:bg-white/30 disabled:text-white/50"
       >
         {added
           ? "Added to Cart ✓"
-          : sizes.length > 0 && !selectedSize
-            ? "Select a Size"
-            : colors.length > 0 && !selectedColor
-              ? "Select a Color"
-              : "Add to Cart"}
-            </button>
+          : selectedUnavailable
+            ? "Currently Unavailable"
+            : sizes.length > 0 && !selectedSize
+              ? "Select a Size"
+              : colors.length > 0 && !selectedColor
+                ? "Select a Color"
+                : "Add to Cart"}
+      </button>
     </>
   );
 }

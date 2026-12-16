@@ -11,22 +11,33 @@ type ProductImage = {
   color?: string;
 };
 
+type UnavailableVariant = {
+  variant_id: number;
+  status: string;
+  reason?: string;
+};
+
 type ProductConfiguratorProps = {
   product: {
     id: string;
     name: string;
     price: number;
     image: string;
-printful_variants?: Record<
-  string,
-  Record<
-    string,
-    {
-      variant_id: number;
-      sync_variant_id: number;
-    }
-  >
->;  };
+    printful_variants?: Record<
+      string,
+      Record<
+        string,
+        {
+          variant_id: number;
+          sync_variant_id: number;
+        }
+      >
+    >;
+    unavailable_variants?: Record<
+      string,
+      Record<string, UnavailableVariant>
+    >;
+  };
   category: string;
   description: string;
   images: ProductImage[];

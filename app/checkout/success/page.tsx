@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Stripe from "stripe";
 import { CheckCircle2, Package } from "lucide-react";
+import { createAdminClient } from "@/lib/supabase/admin";
 import ClearCartOnSuccess from "@/components/cart/ClearCartOnSuccess";
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
@@ -11,6 +12,44 @@ type SuccessPageProps = {
     session_id?: string;
   }>;
 };
+
+type OrderRecord = {
+  order_number: string | null;
+  payment_status: string;
+};
+
+async function getConfirmedOrder(sessionId: string) {
+  const supabase = createAdminClient();
+
+  // Allow time for the Stripe webhook to finish processing.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const { data, error } = await supabase
+      .from("orders")
+      .select("order_number, payment_status")
+      .eq("stripe_checkout_session_id", sessionId)
+      .maybeSingle();
+
+    if (error) {
+      console.error("Order lookup failed:", error);
+      return null;
+    }
+
+    const order = data as OrderRecord | null;
+
+    if (
+      order?.order_number &&
+      order.payment_status === "paid"
+    ) {
+      return order;
+    }
+
+    if (attempt < 7) {
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+
+  return null;
+}
 
 export default async function CheckoutSuccessPage({
   searchParams,
@@ -69,10 +108,16 @@ export default async function CheckoutSuccessPage({
     );
   }
 
+  let order: OrderRecord | null = null;
+
+  try {
+    order = await getConfirmedOrder(session.id);
+  } catch (error) {
+    console.error("Supabase order retrieval failed:", error);
+  }
+
   const customerName =
     session.customer_details?.name?.split(" ")[0];
-
-  const orderNumber = session.id.slice(-8).toUpperCase();
 
   const totalPaid = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -100,7 +145,7 @@ export default async function CheckoutSuccessPage({
         </h1>
 
         <p className="mt-5 text-sm leading-7 text-white/60">
-          Your order has been successfully placed.
+          Your payment was successfully processed.
           We appreciate you supporting Drama Club Brand.
         </p>
 
@@ -112,10 +157,21 @@ export default async function CheckoutSuccessPage({
             </h2>
           </div>
 
-          <div className="mt-6 flex justify-between border-b border-white/10 pb-4 text-sm">
-            <span className="text-white/50">Order Number</span>
-            <span>#{orderNumber}</span>
-          </div>
+          {order ? (
+            <div className="mt-6 flex justify-between border-b border-white/10 pb-4 text-sm">
+              <span className="text-white/50">Order Number</span>
+              <span>#{order.order_number}</span>
+            </div>
+          ) : (
+            <div className="mt-6 border-b border-white/10 pb-4">
+              <p className="text-sm text-white/80">
+                Your order details are being finalized.
+              </p>
+              <p className="mt-2 text-xs leading-5 text-white/50">
+                Your payment is confirmed. Please check back shortly for your order number.
+              </p>
+            </div>
+          )}
 
           <div className="mt-4 flex justify-between text-sm">
             <span className="text-white/50">

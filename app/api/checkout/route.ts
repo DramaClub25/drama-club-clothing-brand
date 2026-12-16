@@ -74,7 +74,9 @@ export async function POST(request: Request) {
     // Retrieve authoritative product information.
     const { data: products, error: productError } = await supabase
       .from("products")
-      .select("id, name, price, image, sizes, is_active, printful_variants")
+      .select(
+        "id, name, price, image, sizes, colors, is_active, printful_variants, unavailable_variants"
+      )      
       .in("id", productIds)
       .eq("is_active", true);
 
@@ -107,53 +109,181 @@ export async function POST(request: Request) {
           );
         }
 
-const variants = product.printful_variants;
-const selectedSize = String(item.size ?? "");
-const selectedColor = String(item.color ?? "");
 
-let expectedVariantId = NaN;
+        const variants = product.printful_variants;
+        const unavailableVariants = product.unavailable_variants;
 
-if (
-  variants &&
-  typeof variants === "object" &&
-  !Array.isArray(variants)
-) {
-  const variantsRecord = variants as Record<string, unknown>;
+        const selectedSize = String(item.size ?? "");
+        const selectedColor = String(item.color ?? "");
 
-  // Support the old flat mapping: { "M": 12345 }
-  const flatVariant = Number(variantsRecord[selectedSize]);
+        const sizes = Array.isArray(product.sizes)
+          ? product.sizes
+          : [];
 
-  if (Number.isInteger(flatVariant) && flatVariant > 0) {
-    expectedVariantId = flatVariant;
-  } else {
-    // Support the new nested mapping: { color: { size: { variant_id } } }
-    const colorMapping =
-      variantsRecord[selectedColor] ??
-      (Object.keys(variantsRecord).length === 1
-        ? Object.values(variantsRecord)[0]
-        : undefined);
+        const colors = Array.isArray(product.colors)
+          ? product.colors
+          : [];
 
-    if (
-      colorMapping &&
-      typeof colorMapping === "object" &&
-      !Array.isArray(colorMapping)
-    ) {
-      const sizeMapping = (colorMapping as Record<string, unknown>)[
-        selectedSize
-      ];
+        // Validate the selected size.
+        if (sizes.length > 0) {
+          if (!selectedSize) {
+            throw new Error("Please select a product size.");
+          }
 
-      if (
-        sizeMapping &&
-        typeof sizeMapping === "object" &&
-        !Array.isArray(sizeMapping)
-      ) {
-        expectedVariantId = Number(
-          (sizeMapping as Record<string, unknown>).variant_id
-        );
-      }
-    }
-  }
-}
+          if (!sizes.includes(selectedSize)) {
+            throw new Error("Invalid product size.");
+          }
+        }
+
+        // Validate the selected color.
+        if (colors.length > 0) {
+          if (!selectedColor) {
+            throw new Error("Please select a product color.");
+          }
+
+          if (!colors.includes(selectedColor)) {
+            throw new Error("Invalid product color.");
+          }
+        }
+
+        // Check whether this exact color/size combination
+        // has been marked unavailable in Supabase.
+        if (
+          unavailableVariants &&
+          typeof unavailableVariants === "object" &&
+          !Array.isArray(unavailableVariants)
+        ) {
+          const unavailableRecord =
+            unavailableVariants as Record<string, unknown>;
+
+          const unavailableColorMapping =
+            unavailableRecord[selectedColor] ??
+            ((colors.length === 1 && selectedColor === colors[0]) ||
+            (colors.length === 0 &&
+              Object.keys(unavailableRecord).length === 1)
+              ? Object.values(unavailableRecord)[0]
+              : undefined);
+
+          if (
+            unavailableColorMapping &&
+            typeof unavailableColorMapping === "object" &&
+            !Array.isArray(unavailableColorMapping)
+          ) {
+            const unavailableSize = (
+              unavailableColorMapping as Record<string, unknown>
+            )[selectedSize];
+
+            if (
+              unavailableSize &&
+              typeof unavailableSize === "object" &&
+              !Array.isArray(unavailableSize)
+            ) {
+              const status = (
+                unavailableSize as Record<string, unknown>
+              ).status;
+
+              if (status !== "available") {
+                throw new Error(
+                  `${product.name} in ${selectedColor} / ${selectedSize} is currently unavailable. Please choose another option.`
+                );
+              }
+            }
+          }
+        }
+
+        // Resolve the authoritative Printful catalog variant ID.
+        let expectedVariantId = NaN;
+
+        if (
+          variants &&
+          typeof variants === "object" &&
+          !Array.isArray(variants)
+        ) {
+          const variantsRecord =
+            variants as Record<string, unknown>;
+
+          // Support legacy flat mappings: { "M": 12345 }
+          const flatVariant = Number(
+            variantsRecord[selectedSize]
+          );
+
+          if (
+            selectedSize &&
+            Number.isInteger(flatVariant) &&
+            flatVariant > 0
+          ) {
+            expectedVariantId = flatVariant;
+          } else {
+            // Support nested mappings:
+            // { "Black": { "M": { "variant_id": 12345 } } }
+            const colorMapping =
+              variantsRecord[selectedColor] ??
+              (Object.keys(variantsRecord).length === 1
+                ? Object.values(variantsRecord)[0]
+                : undefined);
+
+            if (
+              colorMapping &&
+              typeof colorMapping === "object" &&
+              !Array.isArray(colorMapping)
+            ) {
+              const sizeRecord =
+                colorMapping as Record<string, unknown>;
+
+              // Normal size-based product.
+              if (selectedSize) {
+                const sizeMapping = sizeRecord[selectedSize];
+
+                if (
+                  typeof sizeMapping === "number" ||
+                  typeof sizeMapping === "string"
+                ) {
+                  expectedVariantId = Number(sizeMapping);
+                } else if (
+                  sizeMapping &&
+                  typeof sizeMapping === "object" &&
+                  !Array.isArray(sizeMapping)
+                ) {
+                  expectedVariantId = Number(
+                    (sizeMapping as Record<string, unknown>)
+                      .variant_id
+                  );
+                }
+              } else {
+                // One-size product: accept a mapping only when
+                // it contains exactly one unambiguous variant.
+                const mappedVariants = Object.values(sizeRecord);
+
+                if (mappedVariants.length === 1) {
+                  const onlyVariant = mappedVariants[0];
+
+                  if (
+                    onlyVariant &&
+                    typeof onlyVariant === "object" &&
+                    !Array.isArray(onlyVariant)
+                  ) {
+                    expectedVariantId = Number(
+                      (onlyVariant as Record<string, unknown>)
+                        .variant_id
+                    );
+                  } else {
+                    expectedVariantId = Number(onlyVariant);
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Never send an invalid variant ID to Printful.
+        if (
+          !Number.isInteger(expectedVariantId) ||
+          expectedVariantId <= 0
+        ) {
+          throw new Error(
+            `Unable to verify the Printful variant for ${product.name}. Please contact us for assistance.`
+          );
+        }
 
         const quantity = Number(item.quantity);
 
@@ -169,18 +299,6 @@ if (
           variant_id: expectedVariantId,
           quantity,
         });
-
-        const sizes = Array.isArray(product.sizes)
-          ? product.sizes
-          : [];
-
-        if (
-          item.size &&
-          sizes.length > 0 &&
-          !sizes.includes(item.size)
-        ) {
-          throw new Error("Invalid product size.");
-        }
 
         const price = Number(product.price);
 

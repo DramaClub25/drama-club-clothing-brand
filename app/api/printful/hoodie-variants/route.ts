@@ -18,7 +18,7 @@ export async function GET() {
   };
 
   try {
-    // Search Printful for the synced hoodie
+    // Find the synced hoodie in the Printful store.
     const searchResponse = await fetch(
       "https://api.printful.com/sync/products?search=Classic%20Drama%20Hoodie",
       { headers, cache: "no-store" }
@@ -30,6 +30,7 @@ export async function GET() {
       return NextResponse.json(
         {
           success: false,
+          step: "product_search",
           error: searchData?.error?.message ?? "Product search failed",
         },
         { status: searchResponse.status }
@@ -54,7 +55,7 @@ export async function GET() {
       });
     }
 
-    // Retrieve the product's full variant details
+    // Retrieve the synced product's variants.
     const detailsResponse = await fetch(
       `https://api.printful.com/sync/products/${product.id}`,
       { headers, cache: "no-store" }
@@ -66,34 +67,77 @@ export async function GET() {
       return NextResponse.json(
         {
           success: false,
+          step: "product_details",
           error: detailsData?.error?.message ?? "Product details failed",
         },
         { status: detailsResponse.status }
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      product: detailsData.result.sync_product.name,
-      variants: detailsData.result.sync_variants.map(
-        (variant: {
-          name?: string;
-          size?: string;
-          color?: string;
-          variant_id?: number;
-          id?: number;
-        }) => ({
+    const syncVariants = detailsData.result?.sync_variants ?? [];
+    const variants = [];
+
+    // Check each catalog variant's North American availability.
+    for (const variant of syncVariants) {
+      const variantId = Number(variant.variant_id);
+
+      if (!Number.isInteger(variantId) || variantId <= 0) {
+        variants.push({
           name: variant.name,
           size: variant.size,
           color: variant.color,
           variant_id: variant.variant_id,
           sync_variant_id: variant.id,
-        })
-      ),
+          availabilityError: "Invalid catalog variant ID",
+        });
+
+        continue;
+      }
+
+      const availabilityResponse = await fetch(
+        `https://api.printful.com/v2/catalog-variants/${variantId}/availability?selling_region_name=north_america`,
+        {
+          headers,
+          cache: "no-store",
+        }
+      );
+
+      const availabilityData = await availabilityResponse.json();
+
+      variants.push({
+        name: variant.name,
+        size: variant.size,
+        color: variant.color,
+        variant_id: variantId,
+        sync_variant_id: variant.id,
+        availabilityStatus: availabilityResponse.status,
+        availability: availabilityResponse.ok
+          ? availabilityData.data
+          : null,
+        availabilityError: availabilityResponse.ok
+          ? null
+          : availabilityData?.error?.message ??
+            availabilityData?.message ??
+            "Availability lookup failed",
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      product: detailsData.result.sync_product.name,
+      printfulProductId: product.id,
+      region: "north_america",
+      variantCount: variants.length,
+      variants,
     });
-  } catch {
+  } catch (error) {
+    console.error("Printful hoodie availability error:", error);
+
     return NextResponse.json(
-      { success: false, error: "Could not reach Printful API" },
+      {
+        success: false,
+        error: "Could not complete Printful availability lookup",
+      },
       { status: 500 }
     );
   }
