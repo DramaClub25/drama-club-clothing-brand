@@ -2,7 +2,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { useCart } from "@/components/cart/CartContext";
 import Footer from "@/components/layout/Footer";
 
@@ -74,11 +73,12 @@ export default function CartPage() {
                 >
                   {/* IMAGE */}
                   <div className="relative aspect-square overflow-hidden bg-white">
-                    <Image
+                    <img
                       src={item.image}
                       alt={item.name}
-                      fill
-                      className="object-cover"
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
                     />
                   </div>
 
