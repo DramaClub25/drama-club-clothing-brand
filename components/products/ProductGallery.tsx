@@ -2,7 +2,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 
 type ProductGalleryProps = {
   images: {
@@ -34,13 +33,12 @@ export default function ProductGallery({
     <div className="w-full">
       {/* MAIN IMAGE */}
       <div className="relative aspect-square w-full overflow-hidden bg-white">
-        <Image
+        <img
           src={currentImage.src}
           alt={currentImage.label}
-          fill
-          priority
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, 50vw"
+          fetchPriority="high"
+          decoding="async"
+          className="h-full w-full object-cover"
         />
       </div>
 
@@ -60,12 +58,12 @@ export default function ProductGallery({
               aria-label={`View ${image.label}`}
               aria-pressed={activeImage === index}
             >
-              <Image
+              <img
                 src={image.src}
                 alt={image.label}
-                fill
-                className="object-cover"
-                sizes="(max-width: 768px) 25vw, 12vw"
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
               />
 
               <span className="absolute bottom-2 left-2 bg-black/70 px-2 py-1 text-[9px] uppercase tracking-[0.15em] text-white">
