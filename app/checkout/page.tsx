@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import Image from "next/image";
 import { ShoppingBag, Gift, X } from "lucide-react";
 import { useCart } from "@/components/cart/CartContext";
 import Footer from "@/components/layout/Footer";
@@ -590,11 +589,12 @@ const handleCheckout = async () => {
                   className="flex gap-4"
                 >
                   <div className="relative h-20 w-20 shrink-0 overflow-hidden bg-white">
-                    <Image
+                    <img
                       src={item.image}
                       alt={item.name}
-                      fill
-                      className="object-cover"
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
                     />
 
                     <span className="absolute right-1 top-1 flex h-5 min-w-5 items-center justify-center bg-black px-1 text-[10px]">
