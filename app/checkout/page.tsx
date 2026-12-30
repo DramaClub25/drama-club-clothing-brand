@@ -13,6 +13,8 @@ type ShippingRate = {
   currency: string;
   minDeliveryDays?: number;
   maxDeliveryDays?: number;
+  minDeliveryDate?: string;
+  maxDeliveryDate?: string;
 };
 
 export default function CheckoutPage() {
@@ -54,12 +56,23 @@ const [shippingError, setShippingError] = useState("");
 
 
   const handleGetShippingRates = async () => {
+    console.log("CHECKOUT CART ITEMS:", items);
   setIsLoadingRates(true);
   setShippingError("");
   setShippingRates([]);
   setSelectedShippingRate(null);
 
   try {
+
+    console.log(
+  "SHIPPING REQUEST ITEMS:",
+  items.map((item) => ({
+    name: item.name,
+    size: item.size,
+    variantId: item.variantId,
+    quantity: item.quantity,
+  }))
+);
     const response = await fetch("/api/printful/shipping-rates", {
       method: "POST",
       headers: {
@@ -188,11 +201,19 @@ const handleCheckout = async () => {
     ? Math.max(0, cartTotal - appliedGiftCard.amountApplied)
     : cartTotal;
 
-  const shippingAmount = selectedShippingRate
-    ? Number(selectedShippingRate.rate)
-    : 0;
+const baseShippingAmount = selectedShippingRate
+  ? Number(selectedShippingRate.rate)
+  : 0;
 
-  const totalDue = remainingBalance + shippingAmount;
+const surchargeActive =
+  shippingAddress.country_code === "US" &&
+  new Date().toISOString().slice(0, 10) <= "2027-01-17";
+
+const shippingSurcharge = surchargeActive ? 0.40 : 0;
+
+const shippingAmount = baseShippingAmount + shippingSurcharge;
+
+const totalDue = remainingBalance + shippingAmount;
 
   if (items.length === 0) {
     return (
@@ -414,21 +435,40 @@ const handleCheckout = async () => {
                               />
 
                               <div>
-                                <p className="text-sm">{rate.name.trim()}</p>
-                                {rate.minDeliveryDays && rate.maxDeliveryDays && (
+                                <div>
                                   <p className="mt-1 text-xs text-white/40">
-                                    Estimated {rate.minDeliveryDays}–
-                                    {rate.maxDeliveryDays} business days
+                                    Estimated delivery: 4–6 business weeks
                                   </p>
-                                )}
-                              </div>
-                            </div>
+                                </div>
+                                </div>
+                                </div>
+
 
                             <span className="text-sm">
                               ${Number(rate.rate).toFixed(2)}
                             </span>
                           </label>
                         ))}
+                      </div>
+                    )}
+
+                    {surchargeActive && (
+                      <div className="mt-4 border border-white/15 bg-white/[0.03] p-4">
+                        <div className="flex items-start gap-3">
+                          <span className="text-sm text-[#D4C58A]">ℹ</span>
+
+                          <div>
+                            <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/70">
+                              Shipping Notice
+                            </p>
+
+                            <p className="mt-2 text-xs leading-6 text-white/50">
+                              A temporary $0.40 shipping surcharge applies
+                              to U.S. orders through January 17, 2027.
+                              This charge is included in your checkout total.
+                            </p>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
@@ -644,31 +684,43 @@ const handleCheckout = async () => {
                 </div>
               )}
 
-              <div className="mt-4 flex items-center justify-between">
-                <span className="text-sm text-white/60">
-                  Shipping
-                </span>
+          <div className="mt-4 flex items-center justify-between">
+            <span className="text-sm text-white/60">
+              Shipping
+            </span>
 
             <span className="text-sm">
               {selectedShippingRate
-                ? `$${Number(selectedShippingRate.rate).toFixed(2)}`
-                : ""}
+                ? `$${baseShippingAmount.toFixed(2)}`
+                : "—"}
             </span>
-              </div>
+          </div>
 
-              <div className="mt-6 border-t border-white/10 pt-6">
-                <div className="flex items-center justify-between">
-                  <span className="font-serif text-xl">
-                      Total Due
-                  </span>
+          {selectedShippingRate && shippingSurcharge > 0 && (
+            <div className="mt-3 flex items-center justify-between">
+              <span className="text-sm text-white/60">
+                Temporary shipping surcharge
+              </span>
 
-                  <span className="font-serif text-xl">
-                    {selectedShippingRate
-                      ? `$${totalDue.toFixed(2)}`
-                      : ""}
-                  </span>
-                </div>
-              </div>
+              <span className="text-sm">
+                ${shippingSurcharge.toFixed(2)}
+              </span>
+            </div>
+          )}
+
+          <div className="mt-6 border-t border-white/10 pt-6">
+            <div className="flex items-center justify-between">
+              <span className="font-serif text-xl">
+                Total Due
+              </span>
+
+              <span className="font-serif text-xl">
+                {selectedShippingRate
+                  ? `$${totalDue.toFixed(2)}`
+                  : ""}
+              </span>
+            </div>
+          </div>
             </div>
 
             <Link

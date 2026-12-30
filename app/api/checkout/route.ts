@@ -382,16 +382,34 @@ const printfulResponse = await fetch(
         );
       }
 
-      const shippingAmount = Math.round(
-        Number(selectedShippingRate.rate) * 100
-      );
+const baseShippingAmount = Math.round(
+  Number(selectedShippingRate.rate) * 100
+);
 
-      if (
-        !Number.isFinite(shippingAmount) ||
-        shippingAmount < 0
-      ) {
-        throw new Error("Invalid shipping price from Printful.");
-      }
+if (
+  !Number.isFinite(baseShippingAmount) ||
+  baseShippingAmount < 0
+) {
+  throw new Error("Invalid shipping price from Printful.");
+}
+
+// Temporary Printful U.S. shipping surcharge.
+// Applies through January 17, 2027, inclusive.
+const PRINTFUL_US_SURCHARGE_CENTS = 40;
+const PRINTFUL_US_SURCHARGE_END_DATE = "2027-01-17";
+
+const currentDate = new Date().toISOString().slice(0, 10);
+
+const shippingSurchargeCents =
+  shippingAddress.country_code === "US" &&
+  currentDate <= PRINTFUL_US_SURCHARGE_END_DATE
+    ? PRINTFUL_US_SURCHARGE_CENTS
+    : 0;
+
+// Final shipping amount charged through Stripe.
+const shippingAmount =
+  baseShippingAmount + shippingSurchargeCents;
+
 
     let amountApplied = 0;
     let discountId: string | null = null;
@@ -493,20 +511,20 @@ const printfulResponse = await fetch(
               amount: shippingAmount,
               currency: "usd",
             },
-            display_name: selectedShippingRate.name || "Shipping",
+            display_name: "Flat Rate Shipping — 4–6 Business Weeks",
             ...(Number(selectedShippingRate.minDeliveryDays) > 0 &&
               Number(selectedShippingRate.maxDeliveryDays) >=
                 Number(selectedShippingRate.minDeliveryDays)
               ? {
-                  delivery_estimate: {
-                    minimum: {
-                      unit: "business_day" as const,
-                      value: Number(selectedShippingRate.minDeliveryDays),
-                    },
-                    maximum: {
-                      unit: "business_day" as const,
-                      value: Number(selectedShippingRate.maxDeliveryDays),
-                    },
+                delivery_estimate: {
+                  minimum: {
+                    unit: "business_day" as const,
+                    value: 20,
+                  },
+                  maximum: {
+                    unit: "business_day" as const,
+                    value: 30,
+                  },
                   },
                 }
               : {}),
@@ -534,12 +552,14 @@ const printfulResponse = await fetch(
         enabled: true,
       },
 
-      metadata: {
-        purchase_type: "merchandise",
-        ...(redemptionId
-          ? { gift_card_redemption_id: redemptionId }
-          : {}),
-      },
+    metadata: {
+      purchase_type: "merchandise",
+      shipping_base_amount_cents: String(baseShippingAmount),
+      shipping_surcharge_cents: String(shippingSurchargeCents),
+      ...(redemptionId
+        ? { gift_card_redemption_id: redemptionId }
+        : {}),
+    },
 
       success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${origin}/checkout`,

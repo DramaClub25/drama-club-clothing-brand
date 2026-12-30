@@ -93,6 +93,10 @@ const validItems = items.every(
     );
 
     const data = await response.json();
+    console.log(
+  "PRINTFUL SHIPPING RATES:",
+  JSON.stringify(data.result, null, 2)
+);
 
     if (!response.ok) {
       return NextResponse.json(

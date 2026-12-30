@@ -199,6 +199,27 @@ export default function CartPage() {
                 </span>
               </div>
 
+              {/* TEMPORARY SHIPPING SURCHARGE NOTICE */}
+              <div className="border-t border-white/10 py-5">
+                <div className="flex items-start gap-3 border border-white/15 bg-white/[0.03] p-4">
+                  <span className="mt-0.5 text-sm text-[#D4C58A]">
+                    ℹ
+                  </span>
+
+                  <div>
+                    <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-white/70">
+                      Shipping Notice
+                    </p>
+
+                    <p className="mt-2 text-xs leading-6 text-white/50">
+                      A temporary $0.40 shipping surcharge applies
+                      to U.S. orders through January 17, 2027.
+                      This charge will be added at checkout.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <div className="border-t border-white/10 pt-5">
                 <div className="flex items-center justify-between">
                   <span className="font-serif text-xl">

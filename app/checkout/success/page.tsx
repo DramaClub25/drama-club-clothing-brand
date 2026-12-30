@@ -16,7 +16,87 @@ type SuccessPageProps = {
 type OrderRecord = {
   order_number: string | null;
   payment_status: string;
+  created_at: string;
 };
+
+function getObservedFederalHolidays(year: number) {
+  const holidays = [
+    new Date(Date.UTC(year, 0, 1)),   // New Year's Day
+    new Date(Date.UTC(year, 5, 19)),  // Juneteenth
+    new Date(Date.UTC(year, 6, 4)),   // Independence Day
+    new Date(Date.UTC(year, 10, 11)), // Veterans Day
+    new Date(Date.UTC(year, 11, 25)), // Christmas Day
+  ];
+
+  const nthWeekday = (
+    month: number,
+    weekday: number,
+    occurrence: number
+  ) => {
+    const first = new Date(Date.UTC(year, month, 1));
+    const offset = (weekday - first.getUTCDay() + 7) % 7;
+    return new Date(
+      Date.UTC(year, month, 1 + offset + (occurrence - 1) * 7)
+    );
+  };
+
+  const lastWeekday = (month: number, weekday: number) => {
+    const last = new Date(Date.UTC(year, month + 1, 0));
+    const offset = (last.getUTCDay() - weekday + 7) % 7;
+    return new Date(Date.UTC(year, month, last.getUTCDate() - offset));
+  };
+
+  holidays.push(
+    nthWeekday(0, 1, 3),  // Martin Luther King Jr. Day
+    nthWeekday(1, 1, 3),  // Presidents Day
+    lastWeekday(4, 1),    // Memorial Day
+    nthWeekday(8, 1, 1),  // Labor Day
+    nthWeekday(9, 1, 2),  // Columbus Day
+    nthWeekday(10, 4, 4)  // Thanksgiving
+  );
+
+  const observed = holidays.map((holiday) => {
+    const day = holiday.getUTCDay();
+
+    if (day === 6) {
+      holiday.setUTCDate(holiday.getUTCDate() - 1);
+    } else if (day === 0) {
+      holiday.setUTCDate(holiday.getUTCDate() + 1);
+    }
+
+    return holiday.toISOString().slice(0, 10);
+  });
+
+  return new Set(observed);
+}
+
+function addBusinessDays(startDate: string, businessDays: number) {
+  const date = new Date(startDate);
+  let daysAdded = 0;
+
+  while (daysAdded < businessDays) {
+    date.setUTCDate(date.getUTCDate() + 1);
+
+    const day = date.getUTCDay();
+    const holidays = getObservedFederalHolidays(date.getUTCFullYear());
+    const dateKey = date.toISOString().slice(0, 10);
+
+    if (day !== 0 && day !== 6 && !holidays.has(dateKey)) {
+      daysAdded++;
+    }
+  }
+
+  return date;
+}
+
+function formatDeliveryDate(date: Date) {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(date);
+}
 
 async function getConfirmedOrder(sessionId: string) {
   const supabase = createAdminClient();
@@ -25,7 +105,7 @@ async function getConfirmedOrder(sessionId: string) {
   for (let attempt = 0; attempt < 8; attempt++) {
     const { data, error } = await supabase
       .from("orders")
-      .select("order_number, payment_status")
+      .select("order_number, payment_status, created_at")
       .eq("stripe_checkout_session_id", sessionId)
       .maybeSingle();
 
@@ -127,6 +207,17 @@ export default async function CheckoutSuccessPage({
   const giftCardCoveredOrder =
     session.payment_status === "no_payment_required";
 
+    const estimatedDelivery = order
+  ? {
+      earliest: formatDeliveryDate(
+        addBusinessDays(order.created_at, 20)
+      ),
+      latest: formatDeliveryDate(
+        addBusinessDays(order.created_at, 30)
+      ),
+    }
+  : null;
+
   return (
     <main className="flex min-h-screen items-center justify-center bg-black px-6 py-20 text-white">
       <ClearCartOnSuccess />
@@ -187,6 +278,23 @@ export default async function CheckoutSuccessPage({
             </p>
           )}
         </div>
+
+        {estimatedDelivery && (
+          <div className="mt-6 border-t border-white/10 pt-5">
+            <p className="text-xs uppercase tracking-widest text-white/50">
+              Estimated Delivery
+            </p>
+
+            <p className="mt-2 text-sm font-medium">
+              {estimatedDelivery.earliest} – {estimatedDelivery.latest}
+            </p>
+
+            <p className="mt-2 text-xs leading-5 text-white/40">
+              Delivery estimates are based on 20–30 business days and
+              exclude weekends and observed U.S. federal holidays.
+            </p>
+          </div>
+        )}
 
         <Link
           href="/shop"
