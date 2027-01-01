@@ -78,12 +78,18 @@ export default function ProductOptions({
       : undefined);
 
   const isSizeUnavailable = (size: string) => {
+    const variant = selectedColorVariants?.[size];
     const unavailable = selectedColorUnavailable?.[size];
 
-    return Boolean(
-      unavailable &&
-      unavailable.status !== "available"
-    );
+    const variantId = Number(variant?.variant_id);
+
+    const missingMapping =
+      !Number.isInteger(variantId) || variantId <= 0;
+
+    const markedUnavailable =
+      unavailable && unavailable.status !== "available";
+
+    return missingMapping || Boolean(markedUnavailable);
   };
 
   const isColorUnavailable = (color: string) => {
@@ -119,25 +125,43 @@ export default function ProductOptions({
     setQuantity((current) => Math.min(10, current + 1));
   };
 
+
   const handleAddToCart = () => {
     if (sizes.length > 0 && !selectedSize) return;
     if (colors.length > 0 && !selectedColor) return;
 
-    if (selectedSize && isSizeUnavailable(selectedSize)) {
+    const colorKey =
+      selectedColor ||
+      (Object.keys(variantsByColor).length === 1
+        ? Object.keys(variantsByColor)[0]
+        : "");
+
+    const colorVariants = variantsByColor[colorKey];
+
+    const sizeKey =
+      selectedSize ||
+      (colorVariants && Object.keys(colorVariants).length === 1
+        ? Object.keys(colorVariants)[0]
+        : "");
+
+    const variant = colorVariants?.[sizeKey];
+
+    const unavailable =
+      unavailableByColor[colorKey]?.[sizeKey];
+
+    if (
+      unavailable &&
+      unavailable.status !== "available"
+    ) {
       console.error("This variant is currently unavailable.");
       return;
     }
 
-    const variantId = selectedSize
-      ? selectedColorVariants?.[selectedSize]?.variant_id
-      : undefined;
+    const variantId = Number(variant?.variant_id);
 
-    if (
-      sizes.length > 0 &&
-      (!Number.isInteger(variantId) || Number(variantId) <= 0)
-    ) {
+    if (!Number.isInteger(variantId) || variantId <= 0) {
       console.error(
-        "Missing or invalid Printful variant for selected size/color."
+        `Missing or invalid Printful mapping for ${product.name}.`
       );
       return;
     }
@@ -148,9 +172,9 @@ export default function ProductOptions({
         name: product.name,
         price: product.price,
         image: product.image,
-        ...(variantId ? { variantId: Number(variantId) } : {}),
-        ...(selectedSize ? { size: selectedSize } : {}),
-        ...(selectedColor ? { color: selectedColor } : {}),
+        variantId,
+        ...(sizeKey ? { size: sizeKey } : {}),
+        ...(colorKey ? { color: colorKey } : {}),
       },
       quantity
     );
@@ -162,8 +186,10 @@ export default function ProductOptions({
     }, 2000);
   };
 
-  const selectedUnavailable =
-    Boolean(selectedSize) && isSizeUnavailable(selectedSize);
+
+  
+const selectedUnavailable =
+  Boolean(selectedSize) && isSizeUnavailable(selectedSize);
 
   return (
     <>
